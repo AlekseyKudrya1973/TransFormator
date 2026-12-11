@@ -1,0 +1,32 @@
+СТОРОННИЕ КОМПОНЕНТЫ TRANSFORMATOR 2.1 / THIRD-PARTY COMPONENTS
+===============================================================
+
+TransFormator.exe собран PyInstaller и содержит внутри перечисленные ниже
+компоненты. Тексты лицензий лежат в этой папке; исходный код самой
+программы — в папке «TransFormator-2.1-исходники» (app.py, core.py,
+codecs_tf.py, i18n.py, logo.py), её можно менять и пересобирать (build.cmd).
+
+Так как внутри есть компоненты под GPLv3 (ffmpeg), GPLv2 (x265 в pillow-heif)
+и AGPL-3.0 (PyMuPDF), программу в целом можно распространять только вместе
+с исходным кодом и на условиях, совместимых с GNU AGPL-3.0 / GPLv3.
+
+Компонент          Версия              Лицензия                  Файл лицензии
+----------------   -----------------   -----------------------   ----------------------------
+FFmpeg (ffmpeg.exe) 9.0.2 essentials    GPLv3 (сборка             FFmpeg-GPLv3.txt
+                   (gyan.dev)          --enable-gpl --enable-version3)
+                   исходники FFmpeg: https://ffmpeg.org/download.html
+                   сборка и её состав: https://www.gyan.dev/ffmpeg/builds/
+PyMuPDF / MuPDF    2.2                 GNU AGPL-3.0              PyMuPDF-AGPL-3.0.txt
+                   https://github.com/pymupdf/PyMuPDF
+Pillow             13.0.0              MIT-CMU (HPND)            Pillow-LICENSE.txt
+pillow-heif        1.9.0               BSD-3-Clause;             pillow_heif-LICENSE.txt,
+                                       колёса — GPLv2 из-за      pillow_heif-LICENSES_bundled.txt
+                                       x265 (GPLv2), libheif и
+                                       libde265 (LGPLv3)
+tkinterdnd2/tkdnd  0.7.0               MIT                       tkinterdnd2-LICENSE.txt
+Python             3.14                PSF License               Python-LICENSE.txt
+Tcl/Tk             8.6                 Tcl/Tk (BSD-подобная)     Tcl-Tk-license.terms.txt
+OpenSSL (в Python) 3.x                 Apache-2.0                см. Python-LICENSE.txt
+
+Скачанный по кнопке «Кодеки…» ffmpeg — та же сборка gyan.dev (GPLv3),
+кладётся в %LOCALAPPDATA%\TransFormator\codecs и не входит в этот файл.

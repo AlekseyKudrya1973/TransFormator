@@ -1,0 +1,24 @@
+# артефакты сборки — в репозиторий не нужны
+TransFormator.exe
+ffmpeg.exe
+build/
+dist/
+*.spec.bak-*
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# локальные отчёты, настройки, заметки
+Отчеты/
+сессии/
+settings.json
+*.log
+
+# временные папки тестов и мусор Windows
+_test/
+~$*
+Thumbs.db
+desktop.ini
