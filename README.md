@@ -1,5 +1,11 @@
 # TransFormator
 
+<img src="icon.png" align="right" width="110" alt="Значок TransFormator">
+
+![Версия 2.2.0](docs/badges/release.svg) ![Windows и Linux](docs/badges/platform.svg) ![Лицензия AGPL-3.0](docs/badges/license.svg) ![527 проверок](docs/badges/tests.svg)
+
+**Скачать:** [Windows x64 (zip)](https://github.com/AlekseyKudrya1973/TransFormator/releases/download/v2.2.0/TransFormator-2.2.0-windows-x64.zip) · [Linux x64 (tar.gz)](https://github.com/AlekseyKudrya1973/TransFormator/releases/download/v2.2.0/TransFormator-2.2.0-linux-x64.tar.gz) · [все выпуски](https://github.com/AlekseyKudrya1973/TransFormator/releases)
+
 Конвертер картинок и сборщик видео из картинок. Работает в **Windows** и **Linux
 (Ubuntu)**. Один файл, ничего устанавливать не нужно: внутри уже есть ffmpeg,
 Pillow, PyMuPDF и HEIC.
@@ -10,8 +16,8 @@ Pillow, PyMuPDF и HEIC.
 
 | Система | Файл | Как запустить |
 |---|---|---|
-| Windows 10/11 x64 | `TransFormator-2.2.0-windows-x64.zip` (внутри `.exe`) | распаковать, запустить `TransFormator.exe` |
-| Ubuntu 22.04+ x64 | `TransFormator-2.2.0-linux-x64.tar.gz` | распаковать, затем `./TransFormator` |
+| Windows 10/11 x64 | [`TransFormator-2.2.0-windows-x64.zip`](https://github.com/AlekseyKudrya1973/TransFormator/releases/download/v2.2.0/TransFormator-2.2.0-windows-x64.zip) (внутри `.exe`) | распаковать, запустить `TransFormator.exe` |
+| Ubuntu 22.04+ x64 | [`TransFormator-2.2.0-linux-x64.tar.gz`](https://github.com/AlekseyKudrya1973/TransFormator/releases/download/v2.2.0/TransFormator-2.2.0-linux-x64.tar.gz) | распаковать, затем `./TransFormator` |
 
 В Linux, если файл не запускается двойным щелчком: `chmod +x TransFormator` и
 запустить из терминала. Системный ffmpeg не нужен — он внутри программы.
