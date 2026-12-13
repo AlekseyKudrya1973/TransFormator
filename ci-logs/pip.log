@@ -1,0 +1,84 @@
+Requirement already satisfied: pip in C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\site-packages (26.3)
+Collecting pip
+  Downloading pip-26.3.1-py3-none-any.whl.metadata (4.6 kB)
+Downloading pip-26.3.1-py3-none-any.whl (2.0 MB)
+   ---------------------------------------- 2.0/2.0 MB 10.8 MB/s  0:00:00
+Installing collected packages: pip
+  Attempting uninstall: pip
+    Found existing installation: pip 26.3
+    Uninstalling pip-26.3:
+      Successfully uninstalled pip-26.3
+Successfully installed pip-26.3.1
+Collecting pillow==13.0.0 (from -r requirements.txt (line 2))
+  Downloading pillow-13.0.0-cp312-cp312-win_amd64.whl.metadata (9.3 kB)
+Collecting pillow-heif==1.9.0 (from -r requirements.txt (line 3))
+  Downloading pillow_heif-1.9.0-cp312-cp312-win_amd64.whl.metadata (10 kB)
+Collecting pymupdf==2.2 (from -r requirements.txt (line 4))
+  Downloading pymupdf-2.2-cp311-abi3-win_amd64.whl.metadata (26 kB)
+Collecting tkinterdnd2==0.7.0 (from -r requirements.txt (line 5))
+  Downloading tkinterdnd2-0.7.0-py3-none-any.whl.metadata (5.4 kB)
+Collecting pyinstaller==6.22.3 (from -r requirements.txt (line 6))
+  Downloading pyinstaller-6.22.3-py3-none-win_amd64.whl.metadata (8.5 kB)
+Collecting networkx (from pymupdf==2.2->-r requirements.txt (line 4))
+  Downloading networkx-3.7-py3-none-any.whl.metadata (6.7 kB)
+Collecting numpy (from pymupdf==2.2->-r requirements.txt (line 4))
+  Downloading numpy-2.5.5-cp312-cp312-win_amd64.whl.metadata (6.6 kB)
+Collecting onnxruntime (from pymupdf==2.2->-r requirements.txt (line 4))
+  Downloading onnxruntime-1.32.0-cp312-cp312-win_amd64.whl.metadata (6.1 kB)
+Collecting pyyaml (from pymupdf==2.2->-r requirements.txt (line 4))
+  Downloading pyyaml-6.0.4-cp312-cp312-win_amd64.whl.metadata (2.4 kB)
+Collecting pymupdf-layout==2.2 (from pymupdf==2.2->-r requirements.txt (line 4))
+  Downloading pymupdf_layout-2.2-py3-none-any.whl.metadata (657 bytes)
+Collecting psutil (from pymupdf==2.2->-r requirements.txt (line 4))
+  Downloading psutil-7.2.2-cp37-abi3-win_amd64.whl.metadata (22 kB)
+Collecting tabulate (from pymupdf==2.2->-r requirements.txt (line 4))
+  Downloading tabulate-0.10.0-py3-none-any.whl.metadata (40 kB)
+Collecting pymupdf4llm==2.2 (from pymupdf==2.2->-r requirements.txt (line 4))
+  Downloading pymupdf4llm-2.2-py3-none-any.whl.metadata (648 bytes)
+Collecting altgraph (from pyinstaller==6.22.3->-r requirements.txt (line 6))
+  Downloading altgraph-0.17.5-py2.py3-none-any.whl.metadata (7.5 kB)
+Requirement already satisfied: packaging>=22.0 in C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\site-packages (from pyinstaller==6.22.3->-r requirements.txt (line 6)) (26.4)
+Collecting pefile>=2022.5.30 (from pyinstaller==6.22.3->-r requirements.txt (line 6))
+  Downloading pefile-2024.8.26-py3-none-any.whl.metadata (1.4 kB)
+Collecting pyinstaller-hooks-contrib>=2026.7 (from pyinstaller==6.22.3->-r requirements.txt (line 6))
+  Downloading pyinstaller_hooks_contrib-2026.11-py3-none-any.whl.metadata (16 kB)
+Collecting pywin32-ctypes>=0.2.1 (from pyinstaller==6.22.3->-r requirements.txt (line 6))
+  Downloading pywin32_ctypes-0.2.3-py3-none-any.whl.metadata (3.9 kB)
+Collecting setuptools>=42.0.0 (from pyinstaller==6.22.3->-r requirements.txt (line 6))
+  Downloading setuptools-84.2.1-py3-none-any.whl.metadata (6.6 kB)
+Collecting flatbuffers (from onnxruntime->pymupdf==2.2->-r requirements.txt (line 4))
+  Downloading flatbuffers-26.12.11-py3-none-any.whl.metadata (937 bytes)
+Collecting protobuf>=4.25.8 (from onnxruntime->pymupdf==2.2->-r requirements.txt (line 4))
+  Downloading protobuf-7.37.0-cp310-abi3-win_amd64.whl.metadata (587 bytes)
+Downloading pillow-13.0.0-cp312-cp312-win_amd64.whl (7.3 MB)
+   ---------------------------------------- 7.3/7.3 MB 14.5 MB/s  0:00:00
+Downloading pillow_heif-1.9.0-cp312-cp312-win_amd64.whl (6.6 MB)
+   ---------------------------------------- 6.6/6.6 MB 34.1 MB/s  0:00:00
+Downloading pymupdf-2.2-cp311-abi3-win_amd64.whl (63.1 MB)
+   ---------------------------------------- 63.1/63.1 MB 51.5 MB/s  0:00:01
+Downloading tkinterdnd2-0.7.0-py3-none-any.whl (819 kB)
+   ---------------------------------------- 819.3/819.3 kB 17.4 MB/s  0:00:00
+Downloading pyinstaller-6.22.3-py3-none-win_amd64.whl (1.5 MB)
+   ---------------------------------------- 1.5/1.5 MB 38.5 MB/s  0:00:00
+Downloading pymupdf_layout-2.2-py3-none-any.whl (1.0 kB)
+Downloading pymupdf4llm-2.2-py3-none-any.whl (1.0 kB)
+Downloading pefile-2024.8.26-py3-none-any.whl (74 kB)
+Downloading pyinstaller_hooks_contrib-2026.11-py3-none-any.whl (469 kB)
+Downloading pywin32_ctypes-0.2.3-py3-none-any.whl (30 kB)
+Downloading setuptools-84.2.1-py3-none-any.whl (876 kB)
+   ---------------------------------------- 876.3/876.3 kB 38.4 MB/s  0:00:00
+Downloading altgraph-0.17.5-py2.py3-none-any.whl (21 kB)
+Downloading networkx-3.7-py3-none-any.whl (2.1 MB)
+   ---------------------------------------- 2.1/2.1 MB 60.6 MB/s  0:00:00
+Downloading numpy-2.5.5-cp312-cp312-win_amd64.whl (12.6 MB)
+   ---------------------------------------- 12.6/12.6 MB 98.5 MB/s  0:00:00
+Downloading onnxruntime-1.32.0-cp312-cp312-win_amd64.whl (16.7 MB)
+   ---------------------------------------- 16.7/16.7 MB 116.6 MB/s  0:00:00
+Downloading protobuf-7.37.0-cp310-abi3-win_amd64.whl (473 kB)
+Downloading flatbuffers-26.12.11-py3-none-any.whl (30 kB)
+Downloading psutil-7.2.2-cp37-abi3-win_amd64.whl (137 kB)
+Downloading pyyaml-6.0.4-cp312-cp312-win_amd64.whl (154 kB)
+Downloading tabulate-0.10.0-py3-none-any.whl (39 kB)
+Installing collected packages: flatbuffers, altgraph, tkinterdnd2, tabulate, setuptools, pyyaml, pywin32-ctypes, pyinstaller-hooks-contrib, psutil, protobuf, pillow, pefile, numpy, networkx, pyinstaller, pillow-heif, onnxruntime, pymupdf4llm, pymupdf-layout, pymupdf
+
+Successfully installed altgraph-0.17.5 flatbuffers-26.12.11 networkx-3.7 numpy-2.5.5 onnxruntime-1.32.0 pefile-2024.8.26 pillow-13.0.0 pillow-heif-1.9.0 protobuf-7.37.0 psutil-7.2.2 pyinstaller-6.22.3 pyinstaller-hooks-contrib-2026.11 pymupdf-2.2 pymupdf-layout-2.2 pymupdf4llm-2.2 pywin32-ctypes-0.2.3 pyyaml-6.0.4 setuptools-84.2.1 tabulate-0.10.0 tkinterdnd2-0.7.0

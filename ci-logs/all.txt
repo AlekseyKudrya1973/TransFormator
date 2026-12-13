@@ -1,0 +1,1183 @@
+===== ci-logs/ffmpeg.log
+ffmpeg version 9.1-essentials_build-www.gyan.dev Copyright (c) 2000-2026 the FFmpeg developers
+built with gcc 16.2.0 (Rev6, Built by MSYS2 project)
+configuration: --enable-gpl --enable-version3 --enable-static --disable-w32threads --disable-autodetect --enable-cairo --enable-fontconfig --enable-iconv --enable-gnutls --enable-libxml2 --enable-gmp --enable-bzlib --enable-lzma --enable-zlib --enable-libcurl --enable-libsrt --enable-libssh --enable-libzmq --enable-avisynth --enable-sdl2 --enable-vapoursynth --enable-libwebp --enable-libx264 --enable-libx265 --enable-libxvid --enable-libaom --enable-libopenjpeg --enable-libvpx --enable-mediafoundation --enable-libass --enable-libfreetype --enable-libfribidi --enable-libharfbuzz --enable-libvidstab --enable-libvmaf --enable-libzimg --enable-amf --enable-cuda-llvm --enable-cuvid --enable-dxva2 --enable-d3d11va --enable-d3d12va --enable-ffnvcodec --enable-libvpl --enable-nvdec --enable-nvenc --enable-vaapi --enable-openal --enable-libgme --enable-libopenmpt --enable-libopencore-amrwb --enable-libmp3lame --enable-libtheora --enable-libvo-amrwbenc --enable-libgsm --enable-libopencore-amrnb --enable-libopus --enable-libspeex --enable-libvorbis --enable-librubberband
+libavutil      61. 19.100 / 61. 19.100
+libavcodec     63. 24.100 / 63. 24.100
+libavformat    63. 16.100 / 63. 16.100
+libavdevice    63.  5.100 / 63.  5.100
+libavfilter    12.  8.100 / 12.  8.100
+libswscale     10.  5.100 / 10.  5.100
+libswresample   7.  6.100 /  7.  6.100
+
+Exiting with exit code 0
+===== ci-logs/pip.log
+Requirement already satisfied: pip in C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\site-packages (26.3)
+Collecting pip
+  Downloading pip-26.3.1-py3-none-any.whl.metadata (4.6 kB)
+Downloading pip-26.3.1-py3-none-any.whl (2.0 MB)
+   ---------------------------------------- 2.0/2.0 MB 10.8 MB/s  0:00:00
+Installing collected packages: pip
+  Attempting uninstall: pip
+    Found existing installation: pip 26.3
+    Uninstalling pip-26.3:
+      Successfully uninstalled pip-26.3
+Successfully installed pip-26.3.1
+Collecting pillow==13.0.0 (from -r requirements.txt (line 2))
+  Downloading pillow-13.0.0-cp312-cp312-win_amd64.whl.metadata (9.3 kB)
+Collecting pillow-heif==1.9.0 (from -r requirements.txt (line 3))
+  Downloading pillow_heif-1.9.0-cp312-cp312-win_amd64.whl.metadata (10 kB)
+Collecting pymupdf==2.2 (from -r requirements.txt (line 4))
+  Downloading pymupdf-2.2-cp311-abi3-win_amd64.whl.metadata (26 kB)
+Collecting tkinterdnd2==0.7.0 (from -r requirements.txt (line 5))
+  Downloading tkinterdnd2-0.7.0-py3-none-any.whl.metadata (5.4 kB)
+Collecting pyinstaller==6.22.3 (from -r requirements.txt (line 6))
+  Downloading pyinstaller-6.22.3-py3-none-win_amd64.whl.metadata (8.5 kB)
+Collecting networkx (from pymupdf==2.2->-r requirements.txt (line 4))
+  Downloading networkx-3.7-py3-none-any.whl.metadata (6.7 kB)
+Collecting numpy (from pymupdf==2.2->-r requirements.txt (line 4))
+  Downloading numpy-2.5.5-cp312-cp312-win_amd64.whl.metadata (6.6 kB)
+Collecting onnxruntime (from pymupdf==2.2->-r requirements.txt (line 4))
+  Downloading onnxruntime-1.32.0-cp312-cp312-win_amd64.whl.metadata (6.1 kB)
+Collecting pyyaml (from pymupdf==2.2->-r requirements.txt (line 4))
+  Downloading pyyaml-6.0.4-cp312-cp312-win_amd64.whl.metadata (2.4 kB)
+Collecting pymupdf-layout==2.2 (from pymupdf==2.2->-r requirements.txt (line 4))
+  Downloading pymupdf_layout-2.2-py3-none-any.whl.metadata (657 bytes)
+Collecting psutil (from pymupdf==2.2->-r requirements.txt (line 4))
+  Downloading psutil-7.2.2-cp37-abi3-win_amd64.whl.metadata (22 kB)
+Collecting tabulate (from pymupdf==2.2->-r requirements.txt (line 4))
+  Downloading tabulate-0.10.0-py3-none-any.whl.metadata (40 kB)
+Collecting pymupdf4llm==2.2 (from pymupdf==2.2->-r requirements.txt (line 4))
+  Downloading pymupdf4llm-2.2-py3-none-any.whl.metadata (648 bytes)
+Collecting altgraph (from pyinstaller==6.22.3->-r requirements.txt (line 6))
+  Downloading altgraph-0.17.5-py2.py3-none-any.whl.metadata (7.5 kB)
+Requirement already satisfied: packaging>=22.0 in C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\site-packages (from pyinstaller==6.22.3->-r requirements.txt (line 6)) (26.4)
+Collecting pefile>=2022.5.30 (from pyinstaller==6.22.3->-r requirements.txt (line 6))
+  Downloading pefile-2024.8.26-py3-none-any.whl.metadata (1.4 kB)
+Collecting pyinstaller-hooks-contrib>=2026.7 (from pyinstaller==6.22.3->-r requirements.txt (line 6))
+  Downloading pyinstaller_hooks_contrib-2026.11-py3-none-any.whl.metadata (16 kB)
+Collecting pywin32-ctypes>=0.2.1 (from pyinstaller==6.22.3->-r requirements.txt (line 6))
+  Downloading pywin32_ctypes-0.2.3-py3-none-any.whl.metadata (3.9 kB)
+Collecting setuptools>=42.0.0 (from pyinstaller==6.22.3->-r requirements.txt (line 6))
+  Downloading setuptools-84.2.1-py3-none-any.whl.metadata (6.6 kB)
+Collecting flatbuffers (from onnxruntime->pymupdf==2.2->-r requirements.txt (line 4))
+  Downloading flatbuffers-26.12.11-py3-none-any.whl.metadata (937 bytes)
+Collecting protobuf>=4.25.8 (from onnxruntime->pymupdf==2.2->-r requirements.txt (line 4))
+  Downloading protobuf-7.37.0-cp310-abi3-win_amd64.whl.metadata (587 bytes)
+Downloading pillow-13.0.0-cp312-cp312-win_amd64.whl (7.3 MB)
+   ---------------------------------------- 7.3/7.3 MB 14.5 MB/s  0:00:00
+Downloading pillow_heif-1.9.0-cp312-cp312-win_amd64.whl (6.6 MB)
+   ---------------------------------------- 6.6/6.6 MB 34.1 MB/s  0:00:00
+Downloading pymupdf-2.2-cp311-abi3-win_amd64.whl (63.1 MB)
+   ---------------------------------------- 63.1/63.1 MB 51.5 MB/s  0:00:01
+Downloading tkinterdnd2-0.7.0-py3-none-any.whl (819 kB)
+   ---------------------------------------- 819.3/819.3 kB 17.4 MB/s  0:00:00
+Downloading pyinstaller-6.22.3-py3-none-win_amd64.whl (1.5 MB)
+   ---------------------------------------- 1.5/1.5 MB 38.5 MB/s  0:00:00
+Downloading pymupdf_layout-2.2-py3-none-any.whl (1.0 kB)
+Downloading pymupdf4llm-2.2-py3-none-any.whl (1.0 kB)
+Downloading pefile-2024.8.26-py3-none-any.whl (74 kB)
+Downloading pyinstaller_hooks_contrib-2026.11-py3-none-any.whl (469 kB)
+Downloading pywin32_ctypes-0.2.3-py3-none-any.whl (30 kB)
+Downloading setuptools-84.2.1-py3-none-any.whl (876 kB)
+   ---------------------------------------- 876.3/876.3 kB 38.4 MB/s  0:00:00
+Downloading altgraph-0.17.5-py2.py3-none-any.whl (21 kB)
+Downloading networkx-3.7-py3-none-any.whl (2.1 MB)
+   ---------------------------------------- 2.1/2.1 MB 60.6 MB/s  0:00:00
+Downloading numpy-2.5.5-cp312-cp312-win_amd64.whl (12.6 MB)
+   ---------------------------------------- 12.6/12.6 MB 98.5 MB/s  0:00:00
+Downloading onnxruntime-1.32.0-cp312-cp312-win_amd64.whl (16.7 MB)
+   ---------------------------------------- 16.7/16.7 MB 116.6 MB/s  0:00:00
+Downloading protobuf-7.37.0-cp310-abi3-win_amd64.whl (473 kB)
+Downloading flatbuffers-26.12.11-py3-none-any.whl (30 kB)
+Downloading psutil-7.2.2-cp37-abi3-win_amd64.whl (137 kB)
+Downloading pyyaml-6.0.4-cp312-cp312-win_amd64.whl (154 kB)
+Downloading tabulate-0.10.0-py3-none-any.whl (39 kB)
+Installing collected packages: flatbuffers, altgraph, tkinterdnd2, tabulate, setuptools, pyyaml, pywin32-ctypes, pyinstaller-hooks-contrib, psutil, protobuf, pillow, pefile, numpy, networkx, pyinstaller, pillow-heif, onnxruntime, pymupdf4llm, pymupdf-layout, pymupdf
+
+Successfully installed altgraph-0.17.5 flatbuffers-26.12.11 networkx-3.7 numpy-2.5.5 onnxruntime-1.32.0 pefile-2024.8.26 pillow-13.0.0 pillow-heif-1.9.0 protobuf-7.37.0 psutil-7.2.2 pyinstaller-6.22.3 pyinstaller-hooks-contrib-2026.11 pymupdf-2.2 pymupdf-layout-2.2 pymupdf4llm-2.2 pywin32-ctypes-0.2.3 pyyaml-6.0.4 setuptools-84.2.1 tabulate-0.10.0 tkinterdnd2-0.7.0
+===== ci-logs/test_codecs.log
+1. Таблица «Кодеки…»
+  OK   есть: Pillow (13.0.0)
+  OK   есть: WebP (1.6.0)
+  OK   есть: AVIF (1.4.2)
+  OK   есть: HEIC / HEIF (pillow-heif) (1.9.0)
+  OK   есть: PDF (PyMuPDF) (2.2)
+  OK   есть: ffmpeg (9.1 · встроенный)
+  OK   есть: libx264 ()
+  OK   есть: libvpx-vp9 ()
+  OK   есть: mpeg2video ()
+  OK   есть: mpeg4 ()
+  OK   ffmpeg помечен как встроенный
+  OK   кодировщик webm найден
+  OK   нет libvpx-vp9 → webm недоступен
+  OK   понятный отказ: в ffmpeg нет кодировщика libvpx-vp9 для webm — откройте «Кодеки…»
+  OK   пустое видео не создано
+
+2. Запасное открытие незнакомых файлов
+  OK   незнакомые файлы видны в списке (['empty.nef', 'pic.jxl', 'pic.svg', 'raw.cr2', 't_dpx.dpx', 't_exr.exr', 't_hdr.hdr', 'tiffraw.arw'])
+  OK   EXR/DPX/HDR/RAW сконвертированы ({'tiffraw.png', 't_hdr.png', 't_exr.png', 'raw.png', 't_dpx.png'})
+  OK   из RAW взята крупная копия, не миниатюра
+  OK   RAW на основе TIFF: взята копия, а не TIFF-миниатюра ((1200, 800))
+  OK   EXR открыт ffmpeg в исходном размере
+  OK   JPEG XL: понятное пояснение (JPEG XL: нет кодека для этого формата. Откройте «Кодеки…» — там видно, чего не хватает, и можно обновить ffmpeg)
+  OK   RAW без копии: пояснение (RAW-снимок Nikon NEF: внутри нет JPEG-копии, а «сырые» данные программа не читает — сохраните снимок в JPEG или TIFF в программе камеры)
+  OK   SVG: пояснение (векторный рисунок SVG: программа работает только с растровыми картинками)
+  OK   в журнале пометка «открыто через ffmpeg»
+  OK   обычная картинка открывается Pillow без пометок
+  OK   файл с неверным расширением всё равно открывается
+  OK   видео из EXR и RAW собрано (готово файлов: 1, кадров: 2, за 0.1 с)
+
+3. Обновление ffmpeg (локальный сервер вместо gyan.dev)
+  OK   9.1 новее 9.0.2
+  OK   9.0.2 не новее 9.0.2
+  OK   8.1 не новее 9.0
+  OK   по http не качаем — только https
+  OK   подмена поймана: архив не совпал с контрольной суммой — он повреждён или подменён; ничего не установлено
+  OK   остался встроенный ffmpeg
+  OK   недокачанный архив удалён
+  OK   непонятная версия — отказ
+  OK   нет bin/ffmpeg.exe — отказ
+  OK   неработающий ffmpeg отвергнут: новый ffmpeg не прошёл проверку (нет: libvpx-vp9, libx264, mpeg2video, mpeg4)
+  OK   после отказа включённого скачанного нет
+  OK   папка отвергнутой версии удалена
+  OK   новый ffmpeg установлен и включён
+  OK   программа берёт скачанный ffmpeg
+  OK   прогресс дошёл до конца
+  OK   записан SHA-256 exe
+  OK   видео собирается скачанным ffmpeg
+  OK   подменённый на диске ffmpeg не запускается, работает встроенный
+  OK   «Вернуть встроенный» убирает скачанный
+  OK   отмена: ничего не установлено
+
+4. Окно «Кодеки…» открывается на всех языках
+  OK   ru: в окне 18 строк
+  OK   ru: «Вернуть встроенный» неактивна без скачанного
+  OK   en: в окне 18 строк
+  OK   en: «Вернуть встроенный» неактивна без скачанного
+  OK   tr: в окне 18 строк
+  OK   tr: «Вернуть встроенный» неактивна без скачанного
+
+Итог: ВСЁ ХОРОШО
+===== ci-logs/test_core.log
+1. Исходные файлы
+   найдено: документ.pdf, зелёный.bmp, иконка.jpg, красный.png, палитра.gif, прозрачный.png, синий.webp
+  OK   найдено 7 файлов (PDF тоже считается)
+
+2. Конвертация в jpg
+   папка: D:\a\TransFormator\TransFormator\tests\_test\src\jpg
+    документ_стр01.jpg               46.3 КБ
+    документ_стр02.jpg               46.9 КБ
+    документ_стр03.jpg               47 КБ
+    зелёный.jpg                      8.8 КБ
+    иконка.jpg                       1.3 КБ
+    красный.jpg                      5.8 КБ
+    палитра.jpg                      995 Б
+    прозрачный.jpg                   1.6 КБ
+    синий.jpg                        9.5 КБ
+  OK   папка называется jpg
+  OK   папка-результат рядом с исходной (сестра)
+  OK   9 файлов = 6 картинок + 3 страницы PDF (получено 9)
+  OK   страницы PDF названы _стр01, _стр02...
+  OK   прозрачный PNG → jpg без падения
+  OK   ошибок нет ([])
+
+3. Конвертация в png и webp
+  OK   png: 9 файлов
+  OK   webp: 9 файлов
+
+3б. Все заявленные форматы сохраняются (21 шт.)
+  OK   jpg: файл создан (5.8 КБ)
+  OK   png: файл создан (1.5 КБ)
+  OK   webp: файл создан (632 Б)
+  OK   avif: файл создан (407 Б)
+  OK   heic: файл создан (644 Б)
+  OK   jp2: файл создан (427 Б)
+  OK   tiff: файл создан (11.6 КБ)
+  OK   bmp: файл создан (900.1 КБ)
+  OK   gif: файл создан (995 Б)
+  OK   ico: файл создан (2.1 КБ)
+  OK   pdf: файл создан (6.2 КБ)
+  OK   tga: файл создан (900 КБ)
+  OK   qoi: файл создан (4.9 КБ)
+  OK   pcx: файл создан (299.1 КБ)
+  OK   ppm: файл создан (900 КБ)
+  OK   ppm: правильная сигнатура (b'P6')
+  OK   pgm: файл создан (300 КБ)
+  OK   pgm: правильная сигнатура (b'P5')
+  OK   pbm: файл создан (37.5 КБ)
+  OK   pbm: правильная сигнатура (b'P4')
+  OK   xbm: файл создан (190.1 КБ)
+  OK   icns: файл создан (11.2 КБ)
+  OK   dds: файл создан (900.1 КБ)
+  OK   eps: файл создан (1.8 МБ)
+  OK   sgi: файл создан (900.5 КБ)
+      всего форматов: 22
+
+3в. HEIC (фото с iPhone)
+  OK   HEIC виден в списке файлов
+  OK   HEIC → jpg
+  OK   png → HEIC (формат HEIF)
+
+4. Повторный запуск не затирает: папка jpg_2
+  OK   повторная папка получила суффикс (получено jpg_4)
+
+4б. Перезапись в существующую папку
+  OK   перезапись пишет в существующую (png)
+  OK   и повторно — туда же (png)
+
+4в. Перезапись с очисткой папки (удаляются только картинки)
+  OK   старая картинка удалена (осталось: ['красный.png', 'чужой_файл.txt'])
+  OK   не-картинка не тронута (2.1)
+  OK   новый файл на месте
+  OK   в отчёте написано про очистку
+
+4г. Мелочи из отчётов GLM/Gemma
+  OK   human_size без «.0» (1 КБ)
+  OK   human_size с дробью (1.5 КБ)
+  OK   байты (900 Б)
+  OK   ico — квадрат 256×256 ((256, 256))
+  OK   ico: поля прозрачные
+  OK   ico: картинка не искажена
+  OK   ошибка чтения по-русски (не удаётся распознать файл как картинку)
+
+4д. Автоконвертер: один файл рядом с исходным
+  OK   png → jpg рядом (один.jpg)
+  OK   результат в той же папке, что и исходник
+  OK   имя занято → _2 (один_2.jpg)
+  OK   исходный файл не тронут
+  OK   jpg → jpg не затирает исходник (сам_2.jpg)
+  OK   PDF → страницы рядом (['документ_стр01.jpg', 'документ_стр02.jpg', 'документ_стр03.jpg'])
+  OK   страницы PDF рядом с PDF
+
+5. Видео из картинок: все форматы
+  OK   GIF убран из форматов видео
+  OK   mp4: файл создан (12.2 КБ)
+  OK   mp4: кадров 8 (получено 8)
+      Duration: 00:00:00.32, start: 0.000000, bitrate: 312 kb/s
+            Stream #0:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1280x720, 288 kb/s, 25 fps, 25 tbr, 12800 tbn (default)
+  OK   mkv: файл создан (12 КБ)
+  OK   mkv: кадров 8 (получено 8)
+      Duration: 00:00:00.32, start: 0.000000, bitrate: 306 kb/s
+            Stream #0:0: Video: h264 (High), yuv420p(tv, progressive), 1280x720, 25 fps, 25 tbr, 1k tbn
+  OK   mov: файл создан (12.2 КБ)
+  OK   mov: кадров 8 (получено 8)
+      Duration: 00:00:00.32, start: 0.000000, bitrate: 311 kb/s
+            Stream #0:0[0x1]: Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1280x720, 288 kb/s, 25 fps, 25 tbr, 12800 tbn (default)
+  OK   webm: файл создан (2.6 КБ)
+  OK   webm: кадров 8 (получено 8)
+      Duration: 00:00:00.32, start: 0.000000, bitrate: 66 kb/s
+            Stream #0:0: Video: vp9 (Profile 0), yuv420p(tv, progressive), 1280x720, SAR 1:1 DAR 16:9, 25 fps, 25 tbr, 1k tbn
+  OK   mpg: файл создан (118 КБ)
+  OK   mpg: кадров 8 (получено 8)
+      Duration: 00:00:00.32, start: 0.540000, bitrate: 3020 kb/s
+            Stream #0:0[0x1e0]: Video: mpeg2video (Main), yuv420p(tv, progressive), 1280x720 [SAR 1:1 DAR 16:9], 25 fps, 25 tbr, 90k tbn, start 0.540000
+  OK   avi: файл создан (90.6 КБ)
+  OK   avi: кадров 8 (получено 8)
+      Duration: 00:00:00.32, start: 0.000000, bitrate: 2318 kb/s
+            Stream #0:0: Video: mpeg4 (Simple Profile) (FMP4 / 0x34504D46), yuv420p, 1280x720 [SAR 1:1 DAR 16:9], 25 fps, 25 tbr, 25 tbn
+
+6. Видео из PDF (3 страницы) и режим «заполнить»
+  OK   PDF → mp4 создан
+  OK   кадров из PDF: 3 (получено 3)
+      Duration: 00:00:00.30, start: 0.000000, bitrate: 57 kb/s
+            Stream #0:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1920x1080, 33 kb/s, 10 fps, 10 tbr, 10240 tbn (default)
+
+7. «Как есть» — размер берётся с первой картинки
+  OK   mp4 без указания размера создан
+
+7б. Битрейт: авто и заданный — размеры файлов различаются
+  OK   битрейт 200 даёт файл меньше 15000 (4.4 КБ против 12.2 КБ)
+
+7в. «Киношные» к/с 23.97 и 29.97
+  OK   mp4 при 23.97 к/с создан
+  OK   mp4 при 29.97 к/с создан
+
+8. Отмена работы
+  OK   Cancelled поймана — кнопка «Отмена» работает
+
+9. Исходная папка называется как формат — исходники не трогаются
+  OK   holds_sources видит, что папка результата = исходная
+  OK   исходная папка не изменилась (['k0.jpg', 'k1.jpg', 'k2.jpg', 'заметки.txt'])
+  OK   результат ушёл в новую папку (jpg_2, готово 3)
+  OK   и без явной папки overwrite не пишет в исходную (jpg_3)
+
+10. Автоконвертер: перезапись не затирает другой файл той же пачки
+  OK   photo.jpg из пачки остался целым
+  OK   результат получил другое имя (photo_2.jpg)
+  OK   файл не из пачки с overwrite заменяется, как раньше
+
+11. Поворот по EXIF — во всех вкладках
+  OK   вкладка «Изображения»: повёрнуто
+  OK   автоконвертер: повёрнуто
+  OK   видео: кадр повёрнут
+
+12. Данные съёмки: дата остаётся, GPS вырезан, поворот не задваивается
+  OK   дата съёмки перенесена (2026:12:11 10:00:00)
+  OK   GPS вырезан
+  OK   метки поворота нет — картинка уже повёрнута
+  OK   размер повёрнутый
+  OK   keep_meta=False — данных съёмки нет
+  OK   webp: дата есть, GPS нет
+  OK   png: дата есть, GPS нет
+  OK   heic: дата есть, GPS нет
+  OK   avif: дата есть, GPS нет
+
+13. Цветовой профиль
+  OK   jpg: профиль вложен
+  OK   png: профиль вложен
+  OK   webp: профиль вложен
+  OK   tiff: профиль вложен
+  OK   heic: профиль вложен
+  OK   bmp: цвета переведены в sRGB, файл создан
+  OK   CMYK → png даёт красный ((255, 0, 0))
+
+14. Защита от «бомб»
+  OK   огромная картинка отклонена по-русски (картинка слишком большая (больше 500 мегапикселей) — пропуще)
+  OK   огромная страница PDF растеризуется с меньшим dpi (25.4)
+
+15. Сортировка «по-человечески»
+  OK   порядок: ['Кадр_1.png', 'Кадр_2.png', 'Кадр_3.png', 'Кадр_10.png', 'Кадр_21.png']
+  OK   с подпапками — по папкам (['Кадр_10.png', 'Кадр_21.png'])
+
+16. Уменьшение размера
+  OK   4000×3000 → 1920×1440
+  OK   маленькая не увеличена
+  OK   автоконвертер: 800×600
+
+17. Все кадры GIF / TIFF
+  OK   по файлу на кадр (['anim_кадр01.png', 'anim_кадр02.png', 'anim_кадр03.png', 'pages_кадр01.png', 'pages_кадр02.png', 'pages_кадр03.png'])
+  OK   автоконвертер: 3 кадра (['anim_кадр01.jpg', 'anim_кадр02.jpg', 'anim_кадр03.jpg'])
+  OK   обычный jpg — один кадр
+
+18. Видео: кадры GIF, слайд-шоу, точные к/с, без недописанных файлов
+  OK   GIF из 3 кадров → 3 кадра видео (3)
+  OK   8 картинок × 2 с × 25 к/с = 400 кадров (400)
+  OK   29.97 к/с × 1 с × 3 = 90 кадров без накопления ошибки (90)
+  OK   23.97 передаётся как 24000/1001
+  OK   отмена: прежний файл цел
+  OK   отмена: временного файла нет (['Кадры.mp4'])
+
+Итог: ВСЁ ХОРОШО
+===== ci-logs/test_i18n.log
+1. Все строки переведены, подстановки совпадают
+  OK   app.py: у всех 169 строк есть перевод ([])
+  OK   app.py: подстановки {…} совпадают ([])
+  OK   app.py: нет русского текста мимо T() ([])
+  OK   core.py: у всех 28 строк есть перевод ([])
+  OK   core.py: подстановки {…} совпадают ([])
+  OK   core.py: нет русского текста мимо T() ([])
+  OK   codecs_tf.py: у всех 39 строк есть перевод ([])
+  OK   codecs_tf.py: подстановки {…} совпадают ([])
+  OK   codecs_tf.py: нет русского текста мимо T() ([])
+  OK   значения списков и ошибки ядра переведены ([])
+  OK   справка en без кириллицы
+  OK   заголовки справки en
+  OK   en: заголовок «WHAT IT IS» есть в тексте
+  OK   en: заголовок «THE “IMAGES” TAB» есть в тексте
+  OK   en: заголовок «THE “VIDEO” TAB» есть в тексте
+  OK   en: заголовок «ONE IMAGE = ONE FRAME» есть в тексте
+  OK   en: заголовок «AUTO CONVERTER — one or s» есть в тексте
+  OK   en: заголовок «COMMON TO ALL TABS» есть в тексте
+  OK   en: заголовок «IF SOMETHING GOES WRONG» есть в тексте
+  OK   en: заголовок «WHAT'S NEW IN 2.2» есть в тексте
+  OK   en: заголовок «WHAT'S NEW IN 2.1» есть в тексте
+  OK   en: заголовок «AUTHORS» есть в тексте
+  OK   справка tr без кириллицы
+  OK   заголовки справки tr
+  OK   tr: заголовок «BU NEDİR» есть в тексте
+  OK   tr: заголовок «“RESİMLER” SEKMESİ» есть в тексте
+  OK   tr: заголовок «“VİDEO” SEKMESİ» есть в тексте
+  OK   tr: заголовок «BİR RESİM = BİR KARE» есть в тексте
+  OK   tr: заголовок «OTOMATİK DÖNÜŞTÜRÜCÜ — bi» есть в тексте
+  OK   tr: заголовок «TÜM SEKMELER İÇİN ORTAK» есть в тексте
+  OK   tr: заголовок «BİR SORUN OLURSA» есть в тексте
+  OK   tr: заголовок «2.2 SÜRÜMÜNDEKİ YENİLİKLE» есть в тексте
+  OK   tr: заголовок «2.1 SÜRÜMÜNDEKİ YENİLİKLE» есть в тексте
+  OK   tr: заголовок «YAZARLAR» есть в тексте
+
+2. T(): подстановка и запасной русский
+  OK   en: подстановка
+  OK   нет перевода — русский, не падает
+  OK   key_of: показанное → исходный ключ
+  OK   неизвестный язык → русский
+  OK   язык системы определяется (en)
+
+3. Окно на английском и турецком: ни одной русской буквы
+  OK   en: в окне нет кириллицы ([])
+  OK   en: значения списков читаются верно ({'fmt': 'mp4', 'size': (1920, 1080), 'fps': 25.0, 'bitrate': 15000, 'fit': 'contain', 'hold': 0})
+  OK   en: «Авто» → без битрейта
+  OK   en: выбранные на языке значения понимаются (cover, None, 2)
+  OK   en: размер 1280 px понят
+  OK   en: справка переведена
+  OK   en: язык записан в настройки
+  OK   en: в настройках — исходный ключ
+  OK   en: итог работы без кириллицы (files done: 0, in 0.0 s)
+  OK   tr: в окне нет кириллицы ([])
+  OK   tr: значения списков читаются верно ({'fmt': 'mp4', 'size': (1920, 1080), 'fps': 25.0, 'bitrate': 15000, 'fit': 'contain', 'hold': 0})
+  OK   tr: «Авто» → без битрейта
+  OK   tr: выбранные на языке значения понимаются (cover, None, 2)
+  OK   tr: размер 1280 px понят
+  OK   tr: справка переведена
+  OK   tr: язык записан в настройки
+  OK   tr: в настройках — исходный ключ
+  OK   tr: итог работы без кириллицы (tamamlanan dosya: 0, 0.0 sn'de)
+
+4. Смена языка пересоздаёт окно и сохраняет выбор
+  OK   окно попросило пересоздать себя
+  OK   язык tr записан, вкладка запомнена
+  OK   новое окно — по-турецки
+
+Итог: ВСЁ ХОРОШО
+===== ci-logs/test_platform.log
+1. Имя ffmpeg и поиск рядом с программой
+  OK   FFMPEG_NAME = ffmpeg.exe
+  FAIL bundled_ffmpeg видит ffmpeg рядом с исходниками
+
+2. Открытие папки системным средством
+  OK   Windows: os.startfile
+
+3. Разбор буфера обмена (text/uri-list)
+  OK   пути и file://-ссылки разобраны: ['tmpgaf7jed3.png', 'a b.png']
+  OK   мусор в буфере — пустой список
+  OK   байты Tk раскодированы
+
+4. Настройки: папка по правилам платформы
+  OK   Windows без LOCALAPPDATA — домашняя папка, не падение
+
+5. Одна копия программы
+  OK   первая копия: имя свободно
+  OK   вторая копия: имя занято (мьютекс/сокет)
+
+6. Обновление ffmpeg — только Windows
+  OK   UPDATER_OK = True
+  OK   active_ffmpeg не падает на любой платформе
+
+7. Окно «Кодеки…» на этой платформе
+  OK   Windows: кнопки обновления видны
+  OK   таблица кодеков заполнена (18 строк)
+
+8. Значок окна
+  OK   второе окно создаётся без ошибок значка
+
+Итог: ПРОВАЛОВ: 1
+===== ci-logs/test_r1.log
+
+F1. Временное имя не совпадает с исходником
+  OK   исходники целы, перезапись=False (photo.~part.jpg не затёрт)
+  OK   исходники целы, перезапись=True (photo.~part.jpg не затёрт)
+  OK   видео: файл с прежним временным именем не тронут
+
+F3. Очистка не удаляет документы
+  OK   PDF в папке результата не удалён очисткой
+  OK   текст с расширением .jpg не удалён
+  OK   старая настоящая картинка удалена (очистка работает)
+
+F5. HEIC: GPS и галочка
+  OK   в исходнике GPS есть (проверка честная)
+  OK   heic, галочка=False: GPS нет
+  OK   heic, галочка=False: камера нет
+  OK   heic, галочка=True: GPS нет
+  OK   heic, галочка=True: камера есть
+
+F8. Огромные страницы PDF
+  OK   обе страницы отрисованы ([(1000, 1000), (204, 4889)])
+  OK   каждая страница не больше предела ([(1000, 1000), (204, 4889)])
+
+F9. Запасной путь — только картинки
+  OK   видео под именем .png не открывается как картинка (не удаётся распознать файл как картинку)
+  OK   SVG — пояснение (векторный рисунок SVG: программа работает только с растровыми картинками)
+  OK   EXR по-прежнему открывается через ffmpeg
+
+F11. Перенаправления при скачивании
+  OK   чужой https-адрес отвергнут до соединения
+  OK   перенаправление внутри gyan.dev разрешено
+  OK   перенаправление на http://www.gyan.dev/x.zip отвергнуто
+  OK   перенаправление на https://evil.example/x.zip отвергнуто
+
+F12. Запись о скачанном ffmpeg
+  OK   путь вне папки кодеков не принимается, даже с верной суммой
+  OK   «Вернуть встроенный» не удаляет папку вне хранилища
+
+F13. Сборка берёт только свой ffmpeg
+  OK   в сборке без встроенного ffmpeg чужой не берётся (None)
+  OK   встроенный берётся из сборки
+
+F15. Проба всех кодировщиков
+  OK   отвергнут с указанием webm (новый ffmpeg не прошёл проверку (нет: webm))
+
+F16. Содержимое архива
+  OK   архив с bin/ffmpeg.exe в корне принимается
+  OK   слишком большой файл в архиве отвергнут
+  OK   пустая сумма — понятный отказ (контрольная сумма с сервера не похожа на SHA-256)
+
+F17. Смена языка во время броска
+  OK   смена языка отложена с пояснением
+  OK   пока бросок не обработан, язык не меняется (работа не теряется)
+  OK   после смены языка нет фоновых ошибок Tk ()
+  OK   новое окно открылось один раз, язык en
+
+F18. APNG в папке
+  OK   .apng виден в папке (['anim.apng'])
+
+F19. Необычные цифры в именах
+  OK   все файлы видны (['снимок.png', '①2.png', '①10.png'])
+
+F21. Проверки при сборке
+  OK   build.cmd гоняет и тест окна
+  OK   build.cmd проверяет код выхода самопроверки exe
+
+Итог: ВСЁ ХОРОШО
+===== ci-logs/test_r2.log
+D:\a\TransFormator\TransFormator\tests\test_r2.py:265: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  check(list(ref.getdata()) != list(old.getdata()), "контроль: старый и новый путь дают разные пиксели")
+D:\a\TransFormator\TransFormator\tests\test_r2.py:270: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  check(got.size == (24, 16) and list(got.getdata()) == list(ref.getdata()),
+
+R2-1. XMP внутри EXIF (тег 700)
+  OK   в исходнике есть тег 700 и камера (проверка честная)
+  OK   jpg: XMP из EXIF (тег 700) не перенесён
+  OK   jpg: камера при этом перенесена
+  OK   png: XMP из EXIF (тег 700) не перенесён
+  OK   heic: XMP из EXIF (тег 700) не перенесён
+
+R2-2. Отмена во время пробы
+  OK   отмена во время пробы остановила установку
+  OK   включённый ffmpeg прежний
+  OK   новой версии в хранилище нет
+
+R2-3. Закрытие окна «Кодеки»
+  OK   закрытие окна «Кодеки» не оставляет фоновых ошибок ()
+
+R2-4. build.cmd гоняет test_r1
+  OK   build.cmd гоняет test_r1 до сборки и останавливается при провале
+  OK   в test_r1 окно-сообщение подменено (сборка не зависнет)
+
+A1. F20: отмена на последнем кадре
+  OK   отмена на последнем кадре — core.Cancelled
+  OK   прежнее видео и посторонний файл не тронуты
+  OK   временного файла не осталось
+  OK   нет сообщения о готовом film.mp4 ([(1, 1, 'кадр.png')])
+
+A2. F7: CMYK с профилем и уменьшение
+  OK   исходник CMYK с профилем
+  OK   контроль: старый и новый путь дают разные пиксели
+  OK   пиксели = профиль → sRGB, затем уменьшение
+
+A3. XMP убран до кодировщика
+  OK   в исходнике есть XMP с координатами
+  OK   jpg, галочка=False: XMP нет
+  OK   jpg, галочка=False: камера по галочке
+  OK   png, галочка=False: XMP нет
+  OK   png, галочка=False: камера по галочке
+  OK   webp, галочка=False: XMP нет
+  OK   webp, галочка=False: камера по галочке
+  OK   avif, галочка=False: XMP нет
+  OK   avif, галочка=False: камера по галочке
+  OK   heic, галочка=False: XMP нет
+  OK   heic, галочка=False: камера по галочке
+  OK   jpg, галочка=True: XMP нет
+  OK   jpg, галочка=True: камера по галочке
+  OK   png, галочка=True: XMP нет
+  OK   png, галочка=True: камера по галочке
+  OK   webp, галочка=True: XMP нет
+  OK   webp, галочка=True: камера по галочке
+  OK   avif, галочка=True: XMP нет
+  OK   avif, галочка=True: камера по галочке
+  OK   heic, галочка=True: XMP нет
+  OK   heic, галочка=True: камера по галочке
+  OK   кодировщик получает картинку без XMP ([False])
+
+A5. key_of на любом языке
+  OK   английский текст → ключ при TR
+  OK   турецкий текст → ключ при RU
+  OK   незнакомый текст возвращается как есть
+  OK   в настройках после EN→TR русские ключи ({'fit': 'Заполнить с обрезкой краёв', 'res': 'Как есть (по первой картинке)', 'bitrate': 'Авто', 'hold': '2 с', 'size_img': '1280 px'})
+  OK   второе окно собрало те же значения
+
+A6. Переустановка: проба в стороне
+  OK   проба отвергла кандидата
+  OK   проба идёт в .staging-* внутри хранилища ([(WindowsPath('C:/Users/RUNNER~1/AppData/Local/Temp/tf_r2_twg1pnjf/a6/codecs/.staging-0dhylfsr/ffmpeg.exe'), 'C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\tf_r2_twg1pnjf\\a6\\codecs\\ffmpeg-9.9\\ffmpeg.exe')])
+  OK   во время пробы включён прежний ffmpeg
+  OK   после отказа запись и файл прежние
+  OK   временной папки не осталось
+
+A7. Порядок включения и очистка
+  OK   к записи active.json новый файл готов и проверен, прежняя запись цела ([True])
+  OK   включён новый
+  OK   осталась одна версия (['ffmpeg-9.9'])
+  OK   посторонняя папка цела
+  OK   «Вернуть встроенный» №1: чисто, работает встроенный (clean)
+  OK   №1: скачанных папок нет (['.old-junction'])
+  OK   «Вернуть встроенный» №2: чисто, работает встроенный (clean)
+  OK   №2: скачанных папок нет (['.old-junction'])
+  OK   очистка не пошла по точке соединения
+
+A8. Сбой записи не теряет включённый
+  OK   manifest: сбой передан вызывающему
+  OK   manifest: прежняя запись и прежний ffmpeg включены
+  OK   manifest: мусора не осталось ([])
+  OK   first: сбой передан вызывающему
+  OK   first: прежняя запись и прежний ffmpeg включены
+  OK   first: мусора не осталось ([])
+
+A9. Отмена на конце загрузки и в пробе
+  OK   отмена на конце загрузки сработала
+  OK   EOF: включён прежний
+  OK   EOF: ни загрузки, ни новой версии (['ffmpeg-9.8'])
+  OK   отмена во время пробы сработала
+  OK   проба: включён прежний
+
+A10. Занятый файл и повтор «Вернуть»
+  OK   запись убрана, работает встроенный
+  OK   сообщено, что очистка не закончена (pending)
+  OK   кнопка «Вернуть встроенный» доступна для повтора
+  OK   повтор дочистил ([])
+  OK   при занятой записи не сказано, что работает встроенный (Скачанный ffmpeg занят и остаётся включённым. Закройте прогр)
+
+A11. Версия до временной папки
+  OK   '9.9-beta': понятный отказ
+  OK   '9.9-beta': ни пробы, ни папок
+  OK   '9.9-beta': включён прежний
+  OK   '': понятный отказ
+  OK   '': ни пробы, ни папок
+  OK   '': включён прежний
+  OK   '9..9': понятный отказ
+  OK   '9..9': ни пробы, ни папок
+  OK   '9..9': включён прежний
+
+A12. Сетевые кнопки во вступлении
+  OK   ru: обе кнопки названы во вступлении справки
+  OK   en: обе кнопки названы во вступлении справки
+  OK   tr: обе кнопки названы во вступлении справки
+  OK   README: обе кнопки до «Бесплатно.»
+
+AX1. F12: тот же размер и время
+  OK   до подмены включён скачанный
+  OK   размер и время те же
+  OK   подменённый файл не принят
+
+AX2. F17: настройки не записались
+  OK   прежние настройки целы
+  OK   окно и язык прежние
+  OK   переключатель вернулся на русский
+  OK   показана понятная ошибка
+  OK   json.dump восстановлен
+
+Итог: ВСЁ ХОРОШО
+===== ci-logs/test_r3.log
+
+R3-1. F14-W: закрытое окно и повторное
+  OK   первое обновление дошло до пробы
+  OK   повторное окно сообщает о занятости (Не получилось: с кодеками уже идёт другая операция — дождите)
+  OK   приложение держит первый поток
+  OK   язык не меняется, пока поток жив
+  OK   закрытое окно отменило обновление — включён прежний
+  OK   фоновых ошибок Tk нет ()
+
+R3-2. F14-C2: отмена до записи active.json
+  OK   отмена перед записью active.json сработала
+  OK   включён прежний
+  OK   ни новой папки, ни active.tmp ([])
+
+R3-3. F4-P: результат «Авто» пропал
+  OK   пропавший результат не оставляет «Авто» занятой
+  OK   в журнале размер «?»
+
+R3-4. F14-M: надпись при занятой записи
+  OK   работает встроенный
+  OK   надпись правдивая (Не удалось удалить active.json. Работает встроенный ffmpeg.)
+
+R3-5. F21-E: сборка сбрасывает TF_ONLY
+  OK   build.cmd сбрасывает TF_ONLY до тестов
+
+B42. Одна работа за раз
+  OK   ImagesTab: вторая работа не начата, сказано подождать
+  OK   VideoTab: вторая работа не начата, сказано подождать
+  OK   ждущие файлы «Авто» тоже держат окно
+
+B44. Поздний бросок не затирается
+  OK   первая пачка пошла
+  OK   кадр.jpg принят в очередь
+  OK   обе пачки закончились
+  OK   принятый кадр.jpg не затёрт первой пачкой
+  OK   во время работы «Изображений» бросок отклонён с пояснением
+  OK   после окончания независимый бросок принят
+
+B34. Переустановка той же версии
+  OK   в момент записи обе версии на месте ([(True, True, 'ffmpeg-9.9-3', True, True)])
+  OK   включена -3
+  OK   прочие убраны (['active.json', 'ffmpeg-9.9-3'])
+  OK   публикация при занятой прежней версии прошла
+  OK   после освобождения всё убирается
+
+B37. Версии только ASCII
+  OK   '٩.٩': отказ до установки
+  OK   '９.９': отказ до установки
+  OK   '9.٩': отказ до установки
+  OK   '': отказ до установки
+  OK   '9..9': отказ до установки
+  OK   включён прежний
+  OK   ffmpeg-9.9-2 принимается
+  OK   ffmpeg-9.9-٢ отвергается
+  OK   ffmpeg-9.9-2-extra отвергается
+  OK   путь вне хранилища отвергается
+
+Итог: ВСЁ ХОРОШО
+===== ci-logs/test_r4.log
+
+R4-1. Бросок во время кодирования того же имени
+  OK   кадр.png: кодирование задержано до замены файла
+  OK   кадр.jpg принят во время кодирования кадр.png
+  OK   обе пачки закончились
+  OK   ошибок в журнале нет
+  OK   принятый кадр.jpg не затёрт
+  OK   красный и синий результаты под новыми именами (['кадр_2.jpg', 'кадр_3.jpg'])
+
+R4-2. Следующая пачка не затирает прошлую
+  OK   кадр.jpg: кодирование задержано до замены файла
+  OK   кадр.png принят во время кодирования кадр.jpg
+  OK   обе пачки закончились
+  OK   ошибок в журнале нет
+  OK   исходный кадр.jpg первой пачки не затёрт
+  OK   красный результат есть (['кадр_2.jpg', 'кадр_3.jpg'])
+  OK   контрольная пачка закончилась
+  OK   посторонний x.jpg перезаписан, как велит галочка
+
+R4-3. «Вернуть встроенный»: active.tmp и отказ чтения
+  OK   «Вернуть встроенный» убрал и active.tmp (clean, [])
+  OK   при отказе чтения папки повтор остаётся доступен
+
+Итог: ВСЁ ХОРОШО
+===== ci-logs/test_ui.log
+1. Окно создано
+  OK   по умолчанию открыта вкладка «Изображения»
+  OK   заголовок окна правильный
+
+2. Список файлов загрузился
+  OK   вкладка «Изображения»: 7 файлов (получено 7)
+  OK   вкладка «Видео»: 8 файлов (получено 8)
+  OK   по умолчанию все файлы отмечены
+  OK   надпись «выбрано 7 из 7»
+  OK   кнопка «Конвертировать» активна, пока файлы отмечены
+
+3. Галочки снимаются и ставятся
+  OK   снял одну — выбрано 6
+  OK   квадратик стал пустым
+  OK   «Снять все» — выбрано 0
+  OK   кнопка блокируется без файлов
+  OK   кнопка разблокирована
+
+4. Конвертация в jpg через интерфейс
+  OK   работа закончилась сообщением «Готово»
+  OK   в папке jpg 9 файлов (получено 9)
+  OK   полоска прогресса дошла до конца
+  OK   кнопка «Открыть папку» доступна
+  OK   в журнале написан путь результата
+
+5. Переключение вкладок
+  OK   вкладка «Видео» открывается
+
+6. Видео 720p, 25 к/с — через интерфейс
+  OK   сборка видео закончилась
+  OK   файл Кадры.mp4 создан (12.2 КБ)
+  OK   в журнале 8 кадров
+
+6б. Настройки видео: форматы, к/с, битрейт, вкладки
+  OK   GIF убран из форматов видео
+  OK   форматы видео: mp4, mkv, mov, webm, mpg, avi
+  OK   к/с только из списка: 10, 15, 20, 23.97, 24, 25, 29.97, 30, 60
+  OK   по умолчанию 25 к/с
+  OK   битрейт от «Авто» до 15000 (всего 15)
+  OK   по умолчанию 15000
+  OK   подзаголовок про почти любой формат
+  OK   активная вкладка оранжевая (#e8802a)
+  OK   текст активной вкладки белый (#ffffff)
+  OK   шрифт активной вкладки крупнее ({Segoe UI} 11 bold)
+
+6в. Форматы изображений: полный список
+  OK   в списке 22 форматов: jpg, png, webp, avif, heic, jp2, tiff, bmp, gif, ico, pdf, tga, qoi, pcx, ppm, pgm, pbm, xbm, icns, dds, eps, sgi
+  OK   добавлены новые форматы
+  OK   HEIC доступен (библиотека pillow-heif)
+  OK   качество активно для heic
+  OK   качество активно для avif
+  OK   качество выключено для pgm
+
+6г. Перезапись и новая папка (через интерфейс)
+  OK   перезапись пишет в существующую jpg, новую не создаёт
+  OK   «новая папка» создала jpg_2
+  OK   «перезаписать с очисткой» удалил старую картинку
+  OK   не-картинку очистка не тронула (2.1)
+  OK   после очистки новые файлы на месте
+
+6д. Вкладка «Автоконвертер»
+  OK   три вкладки: ['Изображения', 'Видео', 'Автоконвертер']
+  OK   форматы автоконвертера (22 шт.)
+  OK   перетаскивание доступно (tkinterdnd2)
+  OK   чтение файлов из буфера не падает
+  OK   первая копия: мьютекс свободен
+  OK   вторая копия: мьютекс занят
+  OK   файл сконвертирован рядом с исходным
+  OK   в журнале автоконвертера есть «Готово»
+  OK   окно стало «поверх остальных»
+  OK   настройки автоконвертера сохранены
+
+6е. Всплывающие подсказки
+  OK   подсказок создано: 55
+  OK   подсказка у «Конвертировать»
+  OK   подсказка у зоны перетаскивания
+  OK   подсказка у «окно поверх»
+  OK   подсказка показывается с нужным текстом
+  OK   подсказка скрывается
+
+6ж. 2.1: защита исходной папки и новые настройки (через интерфейс)
+  OK   исходная папка «jpg» не изменилась даже при «перезаписать+очистить»
+  OK   результат — в jpg_2
+  OK   в журнале объяснено, почему jpg_2
+  OK   «Размер» на вкладке «Изображения»
+  OK   «данные съёмки» по умолчанию включены
+  OK   «Картинка держится» на вкладке «Видео»
+  OK   по умолчанию — 1 кадр (как раньше)
+  OK   2 с → hold=2
+  OK   1280 px → max_side=1280
+  OK   автоконвертер с «перезаписывать»: брошенный вместе оригинал цел
+  OK   новые настройки сохраняются
+
+7. Темы
+  OK   тёмная тема включается
+  OK   журнал перекрашивается
+  OK   кнопка в цветах темы
+  OK   «Готово» в цвете акцента (тёмная)
+  OK   светлая тема возвращается
+  OK   «Готово» оранжевое в светлой теме
+
+8. Справка
+  OK   окно справки открывается
+  OK   описаны обе вкладки
+  OK   есть раздел об авторе
+  OK   кадры морфа логотипа готовы (28)
+  OK   справка закрывается
+
+9. Настройки пишутся сами, без закрытия программы
+  OK   акцент оранжевый (#e8802a)
+  OK   файл настроек есть (settings.json)
+  OK   папка запомнена
+  OK   папка результата запомнена (jpg_2)
+  OK   галочка «вложенные папки» запомнена
+  OK   выбранный формат запомнен сразу
+  OK   папка попала в «Недавние» (2)
+  OK   «Обзор» запомнил последнюю папку
+
+10. После перезапуска всё на месте
+  OK   папка восстановлена
+  OK   формат восстановлен
+  OK   «вложенные папки» восстановлены
+  OK   кнопка «Открыть папку» активна сразу после запуска
+  OK   «Недавние» заполнены после запуска (2)
+  OK   «Обзор» откроется в последней папке
+  OK   подпись прошлого результата видна (TransFormator\tests\_test\src\Фото\jpg_2)
+  OK   тема запомнена
+
+Итог: ВСЁ ХОРОШО
+===== ci-logs/all.txt
+  OK   webp, галочка=True: XMP нет
+  OK   webp, галочка=True: камера по галочке
+  OK   avif, галочка=True: XMP нет
+  OK   avif, галочка=True: камера по галочке
+  OK   heic, галочка=True: XMP нет
+  OK   heic, галочка=True: камера по галочке
+  OK   кодировщик получает картинку без XMP ([False])
+
+A5. key_of на любом языке
+  OK   английский текст → ключ при TR
+  OK   турецкий текст → ключ при RU
+  OK   незнакомый текст возвращается как есть
+  OK   в настройках после EN→TR русские ключи ({'fit': 'Заполнить с обрезкой краёв', 'res': 'Как есть (по первой картинке)', 'bitrate': 'Авто', 'hold': '2 с', 'size_img': '1280 px'})
+  OK   второе окно собрало те же значения
+
+A6. Переустановка: проба в стороне
+  OK   проба отвергла кандидата
+  OK   проба идёт в .staging-* внутри хранилища ([(WindowsPath('C:/Users/RUNNER~1/AppData/Local/Temp/tf_r2_twg1pnjf/a6/codecs/.staging-0dhylfsr/ffmpeg.exe'), 'C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\tf_r2_twg1pnjf\\a6\\codecs\\ffmpeg-9.9\\ffmpeg.exe')])
+  OK   во время пробы включён прежний ffmpeg
+  OK   после отказа запись и файл прежние
+  OK   временной папки не осталось
+
+A7. Порядок включения и очистка
+  OK   к записи active.json новый файл готов и проверен, прежняя запись цела ([True])
+  OK   включён новый
+  OK   осталась одна версия (['ffmpeg-9.9'])
+  OK   посторонняя папка цела
+  OK   «Вернуть встроенный» №1: чисто, работает встроенный (clean)
+  OK   №1: скачанных папок нет (['.old-junction'])
+  OK   «Вернуть встроенный» №2: чисто, работает встроенный (clean)
+  OK   №2: скачанных папок нет (['.old-junction'])
+  OK   очистка не пошла по точке соединения
+
+A8. Сбой записи не теряет включённый
+  OK   manifest: сбой передан вызывающему
+  OK   manifest: прежняя запись и прежний ffmpeg включены
+  OK   manifest: мусора не осталось ([])
+  OK   first: сбой передан вызывающему
+  OK   first: прежняя запись и прежний ffmpeg включены
+  OK   first: мусора не осталось ([])
+
+A9. Отмена на конце загрузки и в пробе
+  OK   отмена на конце загрузки сработала
+  OK   EOF: включён прежний
+  OK   EOF: ни загрузки, ни новой версии (['ffmpeg-9.8'])
+  OK   отмена во время пробы сработала
+  OK   проба: включён прежний
+
+A10. Занятый файл и повтор «Вернуть»
+  OK   запись убрана, работает встроенный
+  OK   сообщено, что очистка не закончена (pending)
+  OK   кнопка «Вернуть встроенный» доступна для повтора
+  OK   повтор дочистил ([])
+  OK   при занятой записи не сказано, что работает встроенный (Скачанный ffmpeg занят и остаётся включённым. Закройте прогр)
+
+A11. Версия до временной папки
+  OK   '9.9-beta': понятный отказ
+  OK   '9.9-beta': ни пробы, ни папок
+  OK   '9.9-beta': включён прежний
+  OK   '': понятный отказ
+  OK   '': ни пробы, ни папок
+  OK   '': включён прежний
+  OK   '9..9': понятный отказ
+  OK   '9..9': ни пробы, ни папок
+  OK   '9..9': включён прежний
+
+A12. Сетевые кнопки во вступлении
+  OK   ru: обе кнопки названы во вступлении справки
+  OK   en: обе кнопки названы во вступлении справки
+  OK   tr: обе кнопки названы во вступлении справки
+  OK   README: обе кнопки до «Бесплатно.»
+
+AX1. F12: тот же размер и время
+  OK   до подмены включён скачанный
+  OK   размер и время те же
+  OK   подменённый файл не принят
+
+AX2. F17: настройки не записались
+  OK   прежние настройки целы
+  OK   окно и язык прежние
+  OK   переключатель вернулся на русский
+  OK   показана понятная ошибка
+  OK   json.dump восстановлен
+
+Итог: ВСЁ ХОРОШО
+===== ci-logs/test_r3.log
+
+R3-1. F14-W: закрытое окно и повторное
+  OK   первое обновление дошло до пробы
+  OK   повторное окно сообщает о занятости (Не получилось: с кодеками уже идёт другая операция — дождите)
+  OK   приложение держит первый поток
+  OK   язык не меняется, пока поток жив
+  OK   закрытое окно отменило обновление — включён прежний
+  OK   фоновых ошибок Tk нет ()
+
+R3-2. F14-C2: отмена до записи active.json
+  OK   отмена перед записью active.json сработала
+  OK   включён прежний
+  OK   ни новой папки, ни active.tmp ([])
+
+R3-3. F4-P: результат «Авто» пропал
+  OK   пропавший результат не оставляет «Авто» занятой
+  OK   в журнале размер «?»
+
+R3-4. F14-M: надпись при занятой записи
+  OK   работает встроенный
+  OK   надпись правдивая (Не удалось удалить active.json. Работает встроенный ffmpeg.)
+
+R3-5. F21-E: сборка сбрасывает TF_ONLY
+  OK   build.cmd сбрасывает TF_ONLY до тестов
+
+B42. Одна работа за раз
+  OK   ImagesTab: вторая работа не начата, сказано подождать
+  OK   VideoTab: вторая работа не начата, сказано подождать
+  OK   ждущие файлы «Авто» тоже держат окно
+
+B44. Поздний бросок не затирается
+  OK   первая пачка пошла
+  OK   кадр.jpg принят в очередь
+  OK   обе пачки закончились
+  OK   принятый кадр.jpg не затёрт первой пачкой
+  OK   во время работы «Изображений» бросок отклонён с пояснением
+  OK   после окончания независимый бросок принят
+
+B34. Переустановка той же версии
+  OK   в момент записи обе версии на месте ([(True, True, 'ffmpeg-9.9-3', True, True)])
+  OK   включена -3
+  OK   прочие убраны (['active.json', 'ffmpeg-9.9-3'])
+  OK   публикация при занятой прежней версии прошла
+  OK   после освобождения всё убирается
+
+B37. Версии только ASCII
+  OK   '٩.٩': отказ до установки
+  OK   '９.９': отказ до установки
+  OK   '9.٩': отказ до установки
+  OK   '': отказ до установки
+  OK   '9..9': отказ до установки
+  OK   включён прежний
+  OK   ffmpeg-9.9-2 принимается
+  OK   ffmpeg-9.9-٢ отвергается
+  OK   ffmpeg-9.9-2-extra отвергается
+  OK   путь вне хранилища отвергается
+
+Итог: ВСЁ ХОРОШО
+===== ci-logs/test_r4.log
+
+R4-1. Бросок во время кодирования того же имени
+  OK   кадр.png: кодирование задержано до замены файла
+  OK   кадр.jpg принят во время кодирования кадр.png
+  OK   обе пачки закончились
+  OK   ошибок в журнале нет
+  OK   принятый кадр.jpg не затёрт
+  OK   красный и синий результаты под новыми именами (['кадр_2.jpg', 'кадр_3.jpg'])
+
+R4-2. Следующая пачка не затирает прошлую
+  OK   кадр.jpg: кодирование задержано до замены файла
+  OK   кадр.png принят во время кодирования кадр.jpg
+  OK   обе пачки закончились
+  OK   ошибок в журнале нет
+  OK   исходный кадр.jpg первой пачки не затёрт
+  OK   красный результат есть (['кадр_2.jpg', 'кадр_3.jpg'])
+  OK   контрольная пачка закончилась
+  OK   посторонний x.jpg перезаписан, как велит галочка
+
+R4-3. «Вернуть встроенный»: active.tmp и отказ чтения
+  OK   «Вернуть встроенный» убрал и active.tmp (clean, [])
+  OK   при отказе чтения папки повтор остаётся доступен
+
+Итог: ВСЁ ХОРОШО
+===== ci-logs/test_ui.log
+1. Окно создано
+  OK   по умолчанию открыта вкладка «Изображения»
+  OK   заголовок окна правильный
+
+2. Список файлов загрузился
+  OK   вкладка «Изображения»: 7 файлов (получено 7)
+  OK   вкладка «Видео»: 8 файлов (получено 8)
+  OK   по умолчанию все файлы отмечены
+  OK   надпись «выбрано 7 из 7»
+  OK   кнопка «Конвертировать» активна, пока файлы отмечены
+
+3. Галочки снимаются и ставятся
+  OK   снял одну — выбрано 6
+  OK   квадратик стал пустым
+  OK   «Снять все» — выбрано 0
+  OK   кнопка блокируется без файлов
+  OK   кнопка разблокирована
+
+4. Конвертация в jpg через интерфейс
+  OK   работа закончилась сообщением «Готово»
+  OK   в папке jpg 9 файлов (получено 9)
+  OK   полоска прогресса дошла до конца
+  OK   кнопка «Открыть папку» доступна
+  OK   в журнале написан путь результата
+
+5. Переключение вкладок
+  OK   вкладка «Видео» открывается
+
+6. Видео 720p, 25 к/с — через интерфейс
+  OK   сборка видео закончилась
+  OK   файл Кадры.mp4 создан (12.2 КБ)
+  OK   в журнале 8 кадров
+
+6б. Настройки видео: форматы, к/с, битрейт, вкладки
+  OK   GIF убран из форматов видео
+  OK   форматы видео: mp4, mkv, mov, webm, mpg, avi
+  OK   к/с только из списка: 10, 15, 20, 23.97, 24, 25, 29.97, 30, 60
+  OK   по умолчанию 25 к/с
+  OK   битрейт от «Авто» до 15000 (всего 15)
+  OK   по умолчанию 15000
+  OK   подзаголовок про почти любой формат
+  OK   активная вкладка оранжевая (#e8802a)
+  OK   текст активной вкладки белый (#ffffff)
+  OK   шрифт активной вкладки крупнее ({Segoe UI} 11 bold)
+
+6в. Форматы изображений: полный список
+  OK   в списке 22 форматов: jpg, png, webp, avif, heic, jp2, tiff, bmp, gif, ico, pdf, tga, qoi, pcx, ppm, pgm, pbm, xbm, icns, dds, eps, sgi
+  OK   добавлены новые форматы
+  OK   HEIC доступен (библиотека pillow-heif)
+  OK   качество активно для heic
+  OK   качество активно для avif
+  OK   качество выключено для pgm
+
+6г. Перезапись и новая папка (через интерфейс)
+  OK   перезапись пишет в существующую jpg, новую не создаёт
+  OK   «новая папка» создала jpg_2
+  OK   «перезаписать с очисткой» удалил старую картинку
+  OK   не-картинку очистка не тронула (2.1)
+  OK   после очистки новые файлы на месте
+
+6д. Вкладка «Автоконвертер»
+  OK   три вкладки: ['Изображения', 'Видео', 'Автоконвертер']
+  OK   форматы автоконвертера (22 шт.)
+  OK   перетаскивание доступно (tkinterdnd2)
+  OK   чтение файлов из буфера не падает
+  OK   первая копия: мьютекс свободен
+  OK   вторая копия: мьютекс занят
+  OK   файл сконвертирован рядом с исходным
+  OK   в журнале автоконвертера есть «Готово»
+  OK   окно стало «поверх остальных»
+  OK   настройки автоконвертера сохранены
+
+6е. Всплывающие подсказки
+  OK   подсказок создано: 55
+  OK   подсказка у «Конвертировать»
+  OK   подсказка у зоны перетаскивания
+  OK   подсказка у «окно поверх»
+  OK   подсказка показывается с нужным текстом
+  OK   подсказка скрывается
+
+6ж. 2.1: защита исходной папки и новые настройки (через интерфейс)
+  OK   исходная папка «jpg» не изменилась даже при «перезаписать+очистить»
+  OK   результат — в jpg_2
+  OK   в журнале объяснено, почему jpg_2
+  OK   «Размер» на вкладке «Изображения»
+  OK   «данные съёмки» по умолчанию включены
+  OK   «Картинка держится» на вкладке «Видео»
+  OK   по умолчанию — 1 кадр (как раньше)
+  OK   2 с → hold=2
+  OK   1280 px → max_side=1280
+  OK   автоконвертер с «перезаписывать»: брошенный вместе оригинал цел
+  OK   новые настройки сохраняются
+
+7. Темы
+  OK   тёмная тема включается
+  OK   журнал перекрашивается
+  OK   кнопка в цветах темы
+  OK   «Готово» в цвете акцента (тёмная)
+  OK   светлая тема возвращается
+  OK   «Готово» оранжевое в светлой теме
+
+8. Справка
+  OK   окно справки открывается
+  OK   описаны обе вкладки
+  OK   есть раздел об авторе
+  OK   кадры морфа логотипа готовы (28)
+  OK   справка закрывается
+
+9. Настройки пишутся сами, без закрытия программы
+  OK   акцент оранжевый (#e8802a)
+  OK   файл настроек есть (settings.json)
+  OK   папка запомнена
+  OK   папка результата запомнена (jpg_2)
+  OK   галочка «вложенные папки» запомнена
+  OK   выбранный формат запомнен сразу
+  OK   папка попала в «Недавние» (2)
+  OK   «Обзор» запомнил последнюю папку
+
+10. После перезапуска всё на месте
+  OK   папка восстановлена
+  OK   формат восстановлен
+  OK   «вложенные папки» восстановлены
+  OK   кнопка «Открыть папку» активна сразу после запуска
+  OK   «Недавние» заполнены после запуска (2)
+  OK   «Обзор» откроется в последней папке
+  OK   подпись прошлого результата видна (TransFormator\tests\_test\src\Фото\jpg_2)
+  OK   тема запомнена
+
+Итог: ВСЁ ХОРОШО
+===== ci-logs/all.txt
+run=49058146831 job=windows
