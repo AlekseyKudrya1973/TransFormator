@@ -10,7 +10,7 @@ Pillow, PyMuPDF и HEIC.
 
 | Система | Файл | Как запустить |
 |---|---|---|
-| Windows 10/11 x64 | `TransFormator-2.2.0-windows-x64.exe` | двойной щелчок |
+| Windows 10/11 x64 | `TransFormator-2.2.0-windows-x64.zip` (внутри `.exe`) | распаковать, запустить `TransFormator.exe` |
 | Ubuntu 22.04+ x64 | `TransFormator-2.2.0-linux-x64.tar.gz` | распаковать, затем `./TransFormator` |
 
 В Linux, если файл не запускается двойным щелчком: `chmod +x TransFormator` и
