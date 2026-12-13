@@ -1,9 +1,10 @@
 name: Release
 
 # Собирает Windows- и Linux-версию и прикладывает файлы к GitHub Release.
-# Запускается сам при отправке тега вида v2.2.0, либо вручную (Actions → Release → Run workflow).
-# Локальные сборки (build.cmd / build.sh) остаются как были — это независимая проверка
-# «с чистого листа» на машинах GitHub.
+# Запускается при отправке тега вида v2.2.0 (или вручную: Actions → Release → Run workflow).
+# Локальные сборки (build.cmd / build.sh) остаются как были.
+# При сбое каждого задания логи уходят в ветку ci-logs (чтобы можно было разобрать
+# без входа в GitHub): ветка одноразовая, её можно удалить.
 
 on:
   push:
@@ -31,9 +32,11 @@ jobs:
           "TF_VERSION=$v" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
       - name: Зависимости
+        shell: pwsh
         run: |
-          python -m pip install --upgrade pip
-          python -m pip install -r requirements.txt
+          New-Item -ItemType Directory -Force ci-logs | Out-Null
+          python -m pip install --upgrade pip 2>&1 | Tee-Object ci-logs\pip.log
+          python -m pip install -r requirements.txt 2>&1 | Tee-Object ci-logs\pip.log -Append
 
       - name: Скачать ffmpeg.exe (gyan.dev)
         shell: pwsh
@@ -42,7 +45,7 @@ jobs:
           Expand-Archive ffmpeg.zip -DestinationPath ffmpeg-dir
           $exe = Get-ChildItem ffmpeg-dir -Recurse -Filter ffmpeg.exe | Select-Object -First 1
           Copy-Item $exe.FullName ffmpeg.exe
-          .\ffmpeg.exe -hide_banner -version | Select-Object -First 1
+          .\ffmpeg.exe -hide_banner -version 2>&1 | Tee-Object ci-logs\ffmpeg.log
 
       - name: Тесты
         shell: pwsh
@@ -50,19 +53,23 @@ jobs:
           $failed = @()
           foreach ($t in 'core','ui','i18n','codecs','r1','r2','r3','r4','platform') {
             Write-Host "=== test_$t.py"
-            python -X utf8 "tests/test_$t.py"
+            python -X utf8 "tests/test_$t.py" 2>&1 | Tee-Object -FilePath "ci-logs\test_$t.log"
             if ($LASTEXITCODE -ne 0) { $failed += $t }
           }
           if ($failed.Count) { throw "покраснели тесты: $($failed -join ', ')" }
 
       - name: Сборка PyInstaller
-        run: python -m PyInstaller --noconfirm --clean TransFormator.spec
+        shell: pwsh
+        run: |
+          python -m PyInstaller --noconfirm --clean TransFormator.spec 2>&1 | Tee-Object ci-logs\pyinstaller.log
+          if ($LASTEXITCODE -ne 0) { throw "PyInstaller вернул $LASTEXITCODE" }
 
       - name: Самотест готового exe
         shell: pwsh
         run: |
           $p = Start-Process -FilePath "dist\TransFormator.exe" -ArgumentList "--selftest" -Wait -PassThru
-          Get-Content "$env:TEMP\converter_selftest.txt" -TotalCount 1
+          Copy-Item "$env:TEMP\converter_selftest.txt" ci-logs\selftest.txt -ErrorAction SilentlyContinue
+          Get-Content ci-logs\selftest.txt -TotalCount 1 -ErrorAction SilentlyContinue
           if ($p.ExitCode -ne 0) { throw "самотест вернул $($p.ExitCode)" }
 
       - name: Упаковать
@@ -81,6 +88,23 @@ jobs:
           path: release/*.zip
           if-no-files-found: error
 
+      - name: Логи сбоя в ветку ci-logs
+        if: failure()
+        shell: bash
+        run: |
+          mkdir -p ci-logs
+          {
+            for f in ci-logs/*.log ci-logs/*.txt; do
+              [ -f "$f" ] && echo "===== $f" && tail -n 300 "$f"
+            done
+          } > ci-logs/all.txt 2>/dev/null || true
+          echo "run=$GITHUB_RUN_ID job=$GITHUB_JOB" >> ci-logs/all.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f ci-logs
+          git commit -q -m "ci logs $GITHUB_RUN_ID windows" || true
+          git push -f origin "HEAD:refs/heads/ci-logs" || true
+
   linux:
     name: Linux x64 (Ubuntu 22.04)
     runs-on: ubuntu-22.04
@@ -92,20 +116,38 @@ jobs:
 
       - name: Системные пакеты
         run: |
-          sudo apt-get update
+          sudo apt-get update 2>&1 | tail -2
           sudo apt-get install -y python3-venv python3-tk xvfb openbox curl xz-utils \
-            fonts-dejavu-core
+            fonts-dejavu-core 2>&1 | tail -5
 
       - name: Сборка Linux (тесты, PyInstaller, самотест, архив)
         run: |
+          mkdir -p ci-logs
           chmod +x build.sh
-          ./build.sh
+          set -o pipefail
+          ./build.sh 2>&1 | tee ci-logs/build.log
 
       - uses: actions/upload-artifact@v4
         with:
           name: linux
           path: release/*.tar.gz
           if-no-files-found: error
+
+      - name: Логи сбоя в ветку ci-logs
+        if: failure()
+        run: |
+          mkdir -p ci-logs
+          {
+            for f in ci-logs/build.log .tools/test_*.log .tools/pyinstaller.log; do
+              [ -f "$f" ] && echo "===== $f" && tail -n 300 "$f"
+            done
+          } > ci-logs/all.txt 2>/dev/null || true
+          echo "run=$GITHUB_RUN_ID job=$GITHUB_JOB" >> ci-logs/all.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f ci-logs
+          git commit -q -m "ci logs $GITHUB_RUN_ID linux" || true
+          git push -f origin "HEAD:refs/heads/ci-logs" || true
 
   release:
     name: Публикация релиза
