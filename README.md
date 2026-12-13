@@ -22,6 +22,13 @@ Windows и Linux, с тестами и самотестом) — см. `.github/
 
 ![Так выглядит в Ubuntu 24.04](docs/linux-window.png)
 
+Те же три языка, что и в Windows, — в Linux-сборке (снимки опубликованного
+файла из Releases):
+
+| Русский | Türkçe | English |
+|---|---|---|
+| ![Linux, русский](docs/linux-ru.png) | ![Linux, турецкий](docs/linux-tr.png) | ![Linux, английский](docs/linux-window.png) |
+
 ## Что умеет
 
 - **«Изображения»** — папка целиком в другой формат: **22 формата** сохранения
