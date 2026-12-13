@@ -103,8 +103,15 @@ say "Собираю TransFormator (PyInstaller)"
 say "Проверяю собранный файл самотестом"
 selftest_dir="$(mktemp -d)"
 report="$selftest_dir/converter_selftest.txt"
-TMPDIR="$selftest_dir" ./dist/TransFormator --selftest >/dev/null 2>&1 \
-    || die "самотест вернул ошибку (см. $report)"
+# Без экрана Tk-проверку не сделать: если есть xvfb-run, даём самотесту
+# виртуальный экран (в CI и на серверах), иначе он сам пропустит окно.
+if [ -z "${DISPLAY:-}" ] && command -v xvfb-run >/dev/null 2>&1; then
+    TMPDIR="$selftest_dir" xvfb-run -a ./dist/TransFormator --selftest >/dev/null 2>&1 \
+        || { [ -f "$report" ] && tail -20 "$report"; die "самотест вернул ошибку (см. $report)"; }
+else
+    TMPDIR="$selftest_dir" ./dist/TransFormator --selftest >/dev/null 2>&1 \
+        || { [ -f "$report" ] && tail -20 "$report"; die "самотест вернул ошибку (см. $report)"; }
+fi
 grep -q "РЕЗУЛЬТАТ: OK" "$report" || { cat "$report"; die "самотест не сказал OK"; }
 head -1 "$report"
 

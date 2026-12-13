@@ -40,7 +40,11 @@ def main() -> int:
     exe = d / core.FFMPEG_NAME
     exe.write_bytes(b"")
     with patch.object(core, "__file__", str(d / "core.py")):
-        check(core.bundled_ffmpeg() == str(exe), "bundled_ffmpeg видит ffmpeg рядом с исходниками")
+        got = core.bundled_ffmpeg()
+    # Пути сравниваем через resolve: на Windows временная папка может быть
+    # записана коротко (C:\Users\RUNNER~1\...) и раскрыться в другое имя.
+    same = bool(got) and Path(got).resolve() == exe.resolve()
+    check(same, f"bundled_ffmpeg видит ffmpeg рядом с исходниками ({got})")
 
     print("\n2. Открытие папки системным средством")
     with patch.object(ui.os, "startfile", create=True) as startfile, \

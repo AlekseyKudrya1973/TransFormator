@@ -2563,7 +2563,9 @@ def _selftest() -> int:
             page.insert_text((72, 72), f"page {i}", fontsize=20)
         doc.save(str(src / "doc.pdf"))
         doc.close()
-        # окно (Tk) в собранном виде: откуда Tcl берёт свою библиотеку
+        # окно (Tk) в собранном виде: откуда Tcl берёт свою библиотеку.
+        # На Linux без экрана (сервер, CI) окно создать нельзя — это не поломка
+        # программы, поэтому проверку пропускаем с пометкой, а не валим самотест.
         try:
             r = _TkBase()
             ok = ok and DND_OK
@@ -2572,8 +2574,13 @@ def _selftest() -> int:
             r.destroy()
             lines.append(f"tk: окно создаётся, библиотека Tcl: {tcl_lib}")
         except Exception as exc:                       # noqa: BLE001
-            ok = False
-            lines.append("tk: ОШИБКА " + str(exc))
+            msg = str(exc)
+            no_screen = ("no display name" in msg) or ("couldn't connect to display" in msg)
+            if no_screen:
+                lines.append("tk: нет экрана — проверка окна пропущена")
+            else:
+                ok = False
+                lines.append("tk: ОШИБКА " + msg)
         # значок и морф логотипа тоже проверяем: без них окно «Справка» пустое
         try:
             import logo
