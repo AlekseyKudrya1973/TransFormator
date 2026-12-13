@@ -223,8 +223,12 @@ def main() -> int:
     root.auto_tab.tgl_over.refresh()
     root.auto_tab.var_top.set(True)
     root.auto_tab._on_top()
-    check(str(root.attributes("-topmost")) in ("1", "True", "true"),
-          "окно стало «поверх остальных»")
+    if os.name == "nt":
+        check(str(root.attributes("-topmost")) in ("1", "True", "true"),
+              "окно стало «поверх остальных»")
+    else:
+        check(not root.auto_tab.tgl_top.winfo_ismapped(),
+              "в Linux галочка «поверх остальных» скрыта (Tk этого не умеет)")
     root.autosave()
     pump(root, 1.2)
     saved = ui.load_settings()

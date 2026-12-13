@@ -1,0 +1,11 @@
+# Python 3.10+ (Ubuntu 22.04 и новее), Linux x86_64.
+# Версии — те, на которых собрана и проверена 2.2.0.
+# Pillow 13 требует Python 3.11+, поэтому для 22.04 (Python 3.10) — Pillow 12.3.
+pillow==13.0.0 ; python_version >= "3.11"
+pillow==12.3.0 ; python_version < "3.11"
+pillow-heif==1.9.0 ; python_version >= "3.11"
+pillow-heif==1.8.1 ; python_version < "3.11"
+pymupdf==2.2 ; python_version >= "3.11"
+pymupdf==1.28.2 ; python_version < "3.11"
+tkinterdnd2==0.7.0
+pyinstaller==6.22.3

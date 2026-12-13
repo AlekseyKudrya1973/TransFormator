@@ -30,9 +30,14 @@ from i18n import T, key_of  # noqa: E402
 from PIL import Image  # noqa: E402
 
 fails = 0
+WINDOWS = os.name == "nt"
 BUNDLED = core.bundled_ffmpeg()
 REAL_SMOKE = codecs_tf._smoke
 REAL_STORE = codecs_tf.store_dir
+
+
+class SkipSection(Exception):
+    """Проверка возможна только в Windows (обновление ffmpeg) — пропускаем."""
 
 
 def check(cond, msg: str) -> None:
@@ -46,6 +51,8 @@ def section(title: str, fn) -> None:
     print("\n" + title)
     try:
         fn()
+    except SkipSection as exc:
+        print("  ПРОПУЩЕНО " + str(exc))
     except Exception as exc:                                  # noqa: BLE001
         check(False, f"раздел упал: {exc.__class__.__name__}: {exc}")
     finally:
@@ -76,6 +83,8 @@ def make_zip(exe: Path, name: str) -> tuple[Path, str]:
 
 
 def install(exe: Path, version: str, name: str, stop=None) -> str:
+    if not WINDOWS:
+        raise SkipSection("обновление ffmpeg — только Windows")
     z, sha = make_zip(exe, name)
     return codecs_tf.install_ffmpeg(z, version, sha, stop=stop)
 
@@ -212,9 +221,32 @@ def a1_f20_cancel_on_last_progress():
     check(not any(name == "film.mp4" for _, _, name in calls), f"нет сообщения о готовом film.mp4 ({calls})")
 
 
+def cmyk_profile() -> Path | None:
+    """Первая CMYK-профиль-профиль ICC в системе (Windows — RSWOP.icm, Linux — colord)."""
+    from PIL import ImageCms
+    cands: list[Path] = []
+    root = os.environ.get("SystemRoot")
+    if root:
+        cands.append(Path(root) / "System32/spool/drivers/color/RSWOP.icm")
+    for base in ("/usr/share/color/icc", "/usr/local/share/color/icc"):
+        if Path(base).is_dir():
+            cands += sorted(Path(base).rglob("*.icc")) + sorted(Path(base).rglob("*.icm"))
+    for p in cands:
+        try:
+            with p.open("rb") as f:
+                prof = ImageCms.ImageCmsProfile(f)
+            if prof.profile.xcolor_space.strip().upper() == "CMYK":
+                return p
+        except Exception:                                  # noqa: BLE001
+            continue
+    return None
+
+
 def a2_f7_profiled_cmyk_resize():
     from PIL import ImageCms
-    prof = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32/spool/drivers/color/RSWOP.icm"
+    prof = cmyk_profile()
+    if prof is None:
+        raise SkipSection("в системе нет CMYK-профиля ICC")
     icc = prof.read_bytes()
     d = fresh("f7")
     img = Image.new("CMYK", (96, 64))

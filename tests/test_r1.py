@@ -23,6 +23,11 @@ import i18n  # noqa: E402
 from PIL import Image  # noqa: E402
 
 fails = 0
+WINDOWS = os.name == "nt"
+
+
+class SkipSection(Exception):
+    """Проверка возможна только в Windows (обновление ffmpeg) — пропускаем."""
 
 
 def check(cond, msg: str) -> None:
@@ -36,6 +41,8 @@ def section(title: str, fn) -> None:
     print("\n" + title)
     try:
         fn()
+    except SkipSection as exc:
+        print("  ПРОПУЩЕНО " + str(exc))
     except Exception as exc:                                  # noqa: BLE001
         check(False, f"раздел упал: {exc.__class__.__name__}: {exc}")
 
@@ -195,8 +202,8 @@ def f13_frozen_uses_only_embedded():
     try:
         got = core.bundled_ffmpeg()
         check(got is None, f"в сборке без встроенного ffmpeg чужой не берётся ({got})")
-        shutil.copy(BUNDLED, meipass / "ffmpeg.exe")
-        check(core.bundled_ffmpeg() == str(meipass / "ffmpeg.exe"), "встроенный берётся из сборки")
+        shutil.copy(BUNDLED, meipass / core.FFMPEG_NAME)
+        check(core.bundled_ffmpeg() == str(meipass / core.FFMPEG_NAME), "встроенный берётся из сборки")
     finally:
         if saved[0] is None:
             del sys.frozen
@@ -236,6 +243,8 @@ def _zip(entries: dict) -> Path:
 
 
 def f16_zip_contract():
+    if not WINDOWS:
+        raise SkipSection("обновление ffmpeg — только Windows")
     z = _zip({"bin/ffmpeg.exe": BUNDLED})
     try:
         path = codecs_tf.install_ffmpeg(z, "9.9", hashlib.sha256(z.read_bytes()).hexdigest())

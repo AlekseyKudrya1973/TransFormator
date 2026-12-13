@@ -1,9 +1,20 @@
 # TransFormator
 
-Конвертер картинок и сборщик видео из картинок для Windows. Один `.exe`, ничего
-устанавливать не нужно: внутри уже есть ffmpeg, Pillow, PyMuPDF и HEIC.
+Конвертер картинок и сборщик видео из картинок. Работает в **Windows** и **Linux
+(Ubuntu)**. Один файл, ничего устанавливать не нужно: внутри уже есть ffmpeg,
+Pillow, PyMuPDF и HEIC.
 
 ![Главное окно: вкладка «Автоконвертер»](docs/main-window.png)
+
+## Скачать и запустить
+
+| Система | Файл | Как запустить |
+|---|---|---|
+| Windows 10/11 x64 | `TransFormator-2.2.0-windows-x64.exe` | двойной щелчок |
+| Ubuntu 22.04+ x64 | `TransFormator-2.2.0-linux-x64.tar.gz` | распаковать, затем `./TransFormator` |
+
+В Linux, если файл не запускается двойным щелчком: `chmod +x TransFormator` и
+запустить из терминала. Системный ffmpeg не нужен — он внутри программы.
 
 ## Что умеет
 
@@ -17,8 +28,9 @@
 - **«Автоконвертер»** — перетащил файл (или Ctrl+V), и результат лёг **рядом
   с исходным**: `снимок.heic → снимок.jpg`, имя занято → `снимок_2.jpg`.
 - **Три языка**: русский, English, Türkçe. Выбор запоминается.
-- **«Кодеки…»** — что умеет эта копия (✓/✗), обновление ffmpeg по кнопке
-  с официальной страницы сборок gyan.dev, проверка SHA-256 и пробной сборкой.
+- **«Кодеки…»** — что умеет эта копия (✓/✗). Обновление ffmpeg по кнопке
+  с официальной страницы сборок gyan.dev, проверка SHA-256 и пробной сборкой —
+  **только в Windows** (в Linux ffmpeg лежит внутри программы).
 - **Редкие форматы**: EXR, DPX, HDR, JPEG-LS, PFM и другие — через ffmpeg;
   RAW с фотоаппаратов (CR2, CR3, NEF, ARW, DNG, ORF, RW2, RAF…) — берётся
   встроенная в снимок JPEG-копия.
@@ -33,6 +45,8 @@
 
 ## Сборка из исходников
 
+### Windows
+
 Нужен **Python 3.14+ (64-bit)** и Windows 10/11 x64.
 
 ```bat
@@ -44,37 +58,48 @@ python -m pip install -r requirements.txt
 2. Запустите `build.cmd` — он прогонит тесты, соберёт `dist\TransFormator.exe`
    и проверит готовый exe самотестом.
 
-Можно и вручную:
+### Linux (Ubuntu)
 
-```bat
-python -X utf8 tests\test_core.py
-python -X utf8 tests\test_ui.py
-python -X utf8 tests\test_i18n.py
-python -X utf8 tests\test_codecs.py
-python -X utf8 tests\test_r1.py
-python -X utf8 tests\test_r2.py
-python -X utf8 tests\test_r3.py
-python -X utf8 tests\test_r4.py
-python -X utf8 -m PyInstaller --noconfirm --clean TransFormator.spec
-dist\TransFormator.exe --selftest
+Нужен **Python 3.10+** с tkinter: `sudo apt install python3 python3-venv python3-tk`.
+
+```bash
+chmod +x build.sh
+./build.sh
 ```
 
-`--selftest` пишет отчёт в `%TEMP%\converter_selftest.txt`.
+Скрипт сам создаст окружение `.venv-linux`, поставит `requirements-linux.txt`,
+скачает **статический ffmpeg** (SHA-256 проверяется), прогонит все тесты под
+xvfb (если нет экрана), соберёт `TransFormator`, проверит его самотестом и
+сложит архив в `release/`.
+
+Можно и вручную:
+
+```bash
+python3 -m venv .venv-linux
+.venv-linux/bin/pip install -r requirements-linux.txt
+python3 -m PyInstaller --noconfirm --clean TransFormator.spec
+dist/TransFormator --selftest
+```
+
+`--selftest` пишет отчёт `converter_selftest.txt` в папку временных файлов
+(`%TEMP%` в Windows, `/tmp` в Linux).
 
 ## Проверки
 
-В репозитории **8 файлов тестов, 513 проверок** — все зелёные на версии 2.1.1:
+На версии 2.2.0 — **9 файлов тестов, около 530 проверок**, все зелёные
+в Windows и в Linux (Ubuntu 24.04):
 
-| Файл | Проверок |
-|---|---|
-| `tests/test_core.py` | 120 |
-| `tests/test_ui.py` | 96 |
-| `tests/test_i18n.py` | 58 |
-| `tests/test_codecs.py` | 53 |
-| `tests/test_r1.py` … `test_r4.py` | 36 + 96 + 38 + 16 |
+| Файл | Проверок | О чём |
+|---|---|---|
+| `tests/test_core.py` | 120 | конвертация, видео, PDF, HEIC, метаданные |
+| `tests/test_ui.py` | 96 | настоящее окно: галочки, вкладки, работа мышью |
+| `tests/test_i18n.py` | 58 | переводы ru/en/tr, справка |
+| `tests/test_codecs.py` | 53 | таблица кодеков, редкие форматы |
+| `tests/test_r1.py` … `test_r4.py` | 36 + 96 + 38 + 16 | регрессии аудита 2.1 |
+| `tests/test_platform.py` | 14–15 | Windows/Linux: ffmpeg, буфер, мьютекс/сокет, окно «Кодеки» |
 
-Тесты не требуют windows-окна: Tk создаётся в скрытом режиме, файлы пишутся
-во временные папки.
+Тесты из блоков «обновление ffmpeg» в Linux помечаются «ПРОПУЩЕНО»: эта
+возможность есть только в Windows.
 
 ## Как устроено
 
@@ -82,20 +107,24 @@ dist\TransFormator.exe --selftest
 |---|---|
 | `app.py` | окно, вкладки, «Справка», «Кодеки…», темы, подсказки |
 | `core.py` | вся работа с картинками и видео, без интерфейса |
-| `codecs_tf.py` | кодеки, RAW/EXR через ffmpeg, обновление ffmpeg |
+| `codecs_tf.py` | кодеки, RAW/EXR через ffmpeg, обновление ffmpeg (Windows) |
 | `i18n.py` | переводы (ru → en, tr) и справка на трёх языках |
 | `logo.py`, `make_icon.py` | значок и анимация «шестерёнка → кинолента» |
-| `TransFormator.spec`, `build.cmd` | сборка PyInstaller |
+| `TransFormator.spec` | сборка PyInstaller для обеих систем |
+| `build.cmd`, `build.sh` | сборка в Windows и Linux |
+| `requirements.txt`, `requirements-linux.txt` | зависимости |
 | `tests/` | автоматические проверки |
 | `LICENSES/` | лицензии сторонних компонентов |
 
 ## Ограничения
 
-- Только **Windows 10/11 x64**.
-- Нужно ~180 МБ свободного `%TEMP%` (onefile распаковывается при старте), первый
-  экран ~3 с.
+- **Windows 10/11 x64** и **Linux x86_64** (Ubuntu 22.04 и новее). ARM и 32-бит
+  не поддерживаются.
+- Нужно ~180 МБ свободного `%TEMP%` в Windows (`onefile` распаковывается при
+  старте), первый экран ~3 с.
 - Файл без цифровой подписи: SmartScreen на чужом ПК может спросить
   «Подробнее» → «Выполнить всё равно».
+- В Linux нет галочки «окно поверх остальных» — Tk этого не умеет.
 - DPI-манифеста нет — при масштабе 150–200 % интерфейс чуть мыльный.
 
 ## Лицензия
@@ -107,7 +136,7 @@ dist\TransFormator.exe --selftest
 | Компонент | Лицензия |
 |---|---|
 | PyMuPDF / MuPDF (PDF) | **AGPL-3.0** |
-| FFmpeg (gyan.dev, `--enable-gpl`) | **GPLv3**, исходники — <https://ffmpeg.org/download.html> |
+| FFmpeg (Windows — gyan.dev; Linux — статическая сборка johnvansickle.com) | **GPLv3**, исходники — <https://ffmpeg.org/download.html> |
 | pillow-heif (x265 внутри) | GPLv2 / BSD-3 / LGPLv3 (см. `LICENSES/`) |
 | Pillow, tkinterdnd2, Tcl/Tk, Python | MIT-CMU / MIT / BSD / PSF |
 

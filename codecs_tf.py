@@ -62,6 +62,11 @@ EXTRA_SOURCE_EXTS = set(FFMPEG_IMAGE_EXTS) | set(RAW_EXTS)
 
 _NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" else 0
 
+# Обновление ffmpeg (гиан-сборки для Windows) работает только в Windows.
+# В Linux сборка ffmpeg лежит внутри программы, а обновляют её средствами
+# системы (или заново скачивают программу) — кнопки обновления там нет.
+UPDATER_OK = os.name == "nt"
+
 
 class UnknownFormat(Exception):
     """Файл не открывается ни Pillow, ни ffmpeg; текст — понятное объяснение."""
@@ -101,7 +106,13 @@ def _installed_path(value: str) -> Path | None:
 
 
 def active_ffmpeg() -> str | None:
-    """Скачанный ffmpeg, если он включён и не подменён (сверка SHA-256)."""
+    """Скачанный ffmpeg, если он включён и не подменён (сверка SHA-256).
+
+    В Linux скачанных сборок нет — обновление ffmpeg там не поддерживается,
+    поэтому сразу None: используется встроенный ffmpeg или системный.
+    """
+    if not UPDATER_OK:
+        return None
     try:
         data = json.loads(_active_file().read_text(encoding="utf-8"))
         exe = _installed_path(data["path"])

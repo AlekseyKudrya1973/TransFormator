@@ -22,11 +22,16 @@ FILM = (201, 106, 26)            # лента чуть темнее, чтобы 
 
 
 def _font(size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
-    for name in ("segoeuib.ttf", "arialbd.ttf", "segoeui.ttf"):
-        try:
-            return ImageFont.truetype(str(Path("C:/Windows/Fonts") / name), size)
-        except OSError:
-            continue
+    # Windows: Segoe UI / Arial; Linux: DejaVu Sans (есть в любом Ubuntu).
+    names = ("segoeuib.ttf", "arialbd.ttf", "segoeui.ttf",
+             "DejaVuSans-Bold.ttf", "DejaVuSans.ttf")
+    for name in names:
+        for folder in (Path("C:/Windows/Fonts"), None):
+            try:
+                path = name if folder is None else folder / name
+                return ImageFont.truetype(str(path), size)
+            except OSError:
+                continue
     return ImageFont.load_default()
 
 

@@ -1,9 +1,15 @@
 # -*- mode: python ; coding: utf-8 -*-
-# Ужатая сборка TransFormator: один exe, ffmpeg только внутри, без лишних библиотек.
-# Запуск: build.cmd (или  python -m PyInstaller --noconfirm --clean TransFormator.spec)
+# Ужатая сборка TransFormator: один файл, ffmpeg только внутри, без лишних библиотек.
+# Запуск: build.cmd (Windows) / ./build.sh (Linux) или
+#   python -m PyInstaller --noconfirm --clean TransFormator.spec
+import os
+
 from PyInstaller.utils.hooks import collect_all
 
 heif_datas, heif_bins, heif_hidden = collect_all("pillow_heif")
+
+# В Windows ffmpeg называется ffmpeg.exe, в Linux — ffmpeg.
+FFMPEG = "ffmpeg.exe" if os.name == "nt" else "ffmpeg"
 
 # то, что тянется транзитивно, но программе не нужно
 EXCLUDES = [
@@ -20,8 +26,8 @@ EXCLUDES = [
 a = Analysis(
     ["app.py"],
     pathex=[],
-    binaries=[("ffmpeg.exe", ".")] + heif_bins,
-    datas=heif_datas,
+    binaries=[(FFMPEG, ".")] + heif_bins,
+    datas=heif_datas + ([("icon.png", ".")] if os.name != "nt" else []),
     hiddenimports=heif_hidden + ["codecs_tf", "i18n", "logo"],
     hookspath=[],
     excludes=EXCLUDES,
@@ -35,11 +41,14 @@ def keep(entry) -> bool:
     # исходники и заголовки MuPDF для разработчиков — в программе не нужны
     if dest.startswith("pymupdf/mupdf-devel") or dest.startswith("pymupdf/layout"):
         return False
-    # tkdnd: только Windows x64 — и под Tcl/Tk 8 (win-x64), и под Tcl/Tk 9
-    # (win-x64-tcl9: на Python 3.15 встроен Tcl 9, без этой папки drag&drop
-    # не грузится). Остальные платформы не нужны.
+    # tkdnd: только своя платформа и оба варианта Tcl (8 и 9).
+    # В Windows — win-x64/win-x64-tcl9, в Linux — linux-x64/linux-x64-tcl9.
     if "tkinterdnd2/tkdnd/" in dest:
-        if "/win-x64/" not in dest and "/win-x64-tcl9/" not in dest:
+        if os.name == "nt":
+            wanted = ("/win-x64/", "/win-x64-tcl9/")
+        else:
+            wanted = ("/linux-x64/", "/linux-x64-tcl9/")
+        if not any(w in dest for w in wanted):
             return False
     return True
 
@@ -56,7 +65,7 @@ exe = EXE(
     a.datas,
     [],
     name="TransFormator",
-    icon="icon.ico",
+    icon="icon.ico" if os.name == "nt" else None,
     debug=False,
     strip=False,
     upx=False,

@@ -1,8 +1,13 @@
 # артефакты сборки — в репозиторий не нужны
 TransFormator.exe
+TransFormator
 ffmpeg.exe
+ffmpeg
+ffmpeg.tar.xz
+.tools/
 build/
 dist/
+release/
 *.spec.bak-*
 
 # Python

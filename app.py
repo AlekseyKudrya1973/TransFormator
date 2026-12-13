@@ -16,6 +16,7 @@ from __future__ import annotations
 import json
 import os
 import queue
+import subprocess
 import sys
 import tempfile
 import threading
@@ -25,13 +26,17 @@ from pathlib import Path
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
+import codecs_tf
 import core
 import i18n
 from i18n import T, key_of
 
 APP_NAME = "TransFormator"
 APP_TITLE = "TransFormator — картинки и видео"
-VERSION = "2.1.1"
+VERSION = "2.2.0"
+# Шрифт интерфейса: в Windows он привычный, в Linux — DejaVu Sans (есть всегда).
+FONT_FAMILY = "Segoe UI" if os.name == "nt" else "DejaVu Sans"
+FONT_MONO = "Consolas" if os.name == "nt" else "DejaVu Sans Mono"
 META_TEXT = "сохранять данные съёмки (дата, камера; без GPS)"
 AUTHOR = "Алексей Кудря (Alex A. Lex)"
 
@@ -47,18 +52,33 @@ except Exception:                                      # noqa: BLE001
 
 MUTEX_NAME = "TransFormator_SingleInstance_2"
 _mutex_handle = None                                   # держим, чтобы не закрылся
+_instance_sock = None                                  # Linux: слушающий сокет
 
 
 def another_copy_running() -> bool:
-    """True, если программа уже запущена (именованный мьютекс Windows)."""
-    global _mutex_handle
-    if os.name != "nt":
-        return False
+    """True, если программа уже запущена.
+
+    Windows — именованный мьютекс. Linux — абстрактный unix-сокет: файла на
+    диске нет, после падения программы он исчезает сам, «зависших» замков нет.
+    """
+    global _mutex_handle, _instance_sock
+    if os.name == "nt":
+        try:
+            import ctypes
+            kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+            _mutex_handle = kernel32.CreateMutexW(None, False, MUTEX_NAME)
+            return ctypes.get_last_error() == 183      # ERROR_ALREADY_EXISTS
+        except Exception:                              # noqa: BLE001
+            return False
     try:
-        import ctypes
-        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
-        _mutex_handle = kernel32.CreateMutexW(None, False, MUTEX_NAME)
-        return ctypes.get_last_error() == 183          # ERROR_ALREADY_EXISTS
+        import socket
+        sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        sock.bind("\0" + MUTEX_NAME)                   # абстрактное имя (Linux)
+        sock.listen(1)
+        _instance_sock = sock
+        return False
+    except OSError:
+        return True                                    # имя занято — копия уже есть
     except Exception:                                  # noqa: BLE001
         return False
 
@@ -66,6 +86,16 @@ def another_copy_running() -> bool:
 def focus_existing_window() -> None:
     """Поднять наверх окно уже запущенной копии."""
     if os.name != "nt":
+        # Linux: просим работающую копию показаться — она слушает сокет
+        try:
+            import socket
+            s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+            s.settimeout(1.0)
+            s.connect("\0" + MUTEX_NAME)
+            s.sendall(b"raise")
+            s.close()
+        except OSError:
+            pass
         return
     try:
         import ctypes
@@ -83,46 +113,145 @@ def focus_existing_window() -> None:
         pass
 
 
-def clipboard_files() -> list[Path]:
-    """Файлы, скопированные в Проводнике (Ctrl+C) — через CF_HDROP."""
-    if os.name != "nt":
-        return []
-    try:
-        import ctypes
-        from ctypes import wintypes
-
-        user32 = ctypes.WinDLL("user32", use_last_error=True)
-        shell32 = ctypes.WinDLL("shell32")
-        user32.OpenClipboard.argtypes = [wintypes.HWND]
-        user32.OpenClipboard.restype = wintypes.BOOL
-        user32.GetClipboardData.argtypes = [wintypes.UINT]
-        user32.GetClipboardData.restype = wintypes.HANDLE
-        shell32.DragQueryFileW.argtypes = [wintypes.HANDLE, wintypes.UINT,
-                                           wintypes.LPWSTR, wintypes.UINT]
-        shell32.DragQueryFileW.restype = wintypes.UINT
-        if not user32.OpenClipboard(None):
-            return []
+def _watch_instance(app: "App") -> None:
+    """Linux: ждём просьбу «покажись» от второй копии и поднимаем окно."""
+    if _instance_sock is not None:
         try:
-            if not user32.IsClipboardFormatAvailable(15):   # CF_HDROP
+            _instance_sock.settimeout(0)
+            conn, _addr = _instance_sock.accept()
+        except (BlockingIOError, OSError):
+            conn = None
+        if conn is not None:
+            try:
+                conn.recv(16)
+            except OSError:
+                pass
+            conn.close()
+            try:
+                app.deiconify()
+                app.lift()
+                app.focus_force()
+            except tk.TclError:
+                pass
+    try:
+        app.after(250, lambda: _watch_instance(app))
+    except tk.TclError:
+        pass
+
+
+def _tk_bytes_text(value) -> str:
+    """Tk иногда отдаёт буфер как байты в виде «0x66 0x69 …» — раскодировать."""
+    s = str(value)
+    if "0x" in s:
+        try:
+            return bytes(int(x, 16) for x in s.split()).decode("utf-8", "replace")
+        except ValueError:
+            return s
+    return s
+
+
+def _parse_uri_list(text: str) -> list[Path]:
+    """Текст из буфера (text/uri-list или строки путей) → существующие файлы."""
+    import urllib.parse
+    found: list[Path] = []
+    for line in str(text).replace("\r\n", "\n").replace("\r", "\n").split("\n"):
+        line = line.strip()
+        if not line or line in ("copy", "cut"):
+            continue
+        if line.startswith("file://"):
+            path = urllib.parse.unquote(line[7:])
+            if path.startswith("/") and len(path) > 2 and path[2] == ":":
+                path = path[1:]                        # file:///C:/… → C:/…
+        else:
+            path = line
+        p = Path(path)
+        if p.is_file():
+            found.append(p)
+    return found
+
+
+def open_path(target) -> None:
+    """Открыть папку или файл системным средством (Проводник / файловый менеджер)."""
+    path = str(target)
+    if os.name == "nt":
+        os.startfile(path)                             # noqa: S606
+        return
+    for cmd in (["xdg-open", path], ["gio", "open", path]):
+        try:
+            subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                             start_new_session=True)
+            return
+        except OSError:
+            continue
+    raise OSError("xdg-open not found")
+
+
+def clipboard_files(root=None) -> list[Path]:
+    """Файлы, скопированные в файловом менеджере (Ctrl+C).
+
+    Windows — CF_HDROP. Linux — text/uri-list из буфера: сначала xclip/xsel
+    (если установлены), затем сам Tk (GNOME кладёт туда file://-ссылки).
+    """
+    if os.name == "nt":
+        try:
+            import ctypes
+            from ctypes import wintypes
+
+            user32 = ctypes.WinDLL("user32", use_last_error=True)
+            shell32 = ctypes.WinDLL("shell32")
+            user32.OpenClipboard.argtypes = [wintypes.HWND]
+            user32.OpenClipboard.restype = wintypes.BOOL
+            user32.GetClipboardData.argtypes = [wintypes.UINT]
+            user32.GetClipboardData.restype = wintypes.HANDLE
+            shell32.DragQueryFileW.argtypes = [wintypes.HANDLE, wintypes.UINT,
+                                               wintypes.LPWSTR, wintypes.UINT]
+            shell32.DragQueryFileW.restype = wintypes.UINT
+            if not user32.OpenClipboard(None):
                 return []
-            handle = user32.GetClipboardData(15)
-            if not handle:
-                return []
-            total = shell32.DragQueryFileW(handle, 0xFFFFFFFF, None, 0)
-            found: list[Path] = []
-            for i in range(total):
-                need = shell32.DragQueryFileW(handle, i, None, 0)
-                buf = ctypes.create_unicode_buffer(need + 1)
-                shell32.DragQueryFileW(handle, i, buf, need + 1)
-                found.append(Path(buf.value))
+            try:
+                if not user32.IsClipboardFormatAvailable(15):   # CF_HDROP
+                    return []
+                handle = user32.GetClipboardData(15)
+                if not handle:
+                    return []
+                total = shell32.DragQueryFileW(handle, 0xFFFFFFFF, None, 0)
+                found: list[Path] = []
+                for i in range(total):
+                    need = shell32.DragQueryFileW(handle, i, None, 0)
+                    buf = ctypes.create_unicode_buffer(need + 1)
+                    shell32.DragQueryFileW(handle, i, buf, need + 1)
+                    found.append(Path(buf.value))
+                return found
+            finally:
+                user32.CloseClipboard()
+        except Exception:                              # noqa: BLE001
+            return []
+    texts: list[str] = []
+    for cmd in (["xclip", "-selection", "clipboard", "-t", "text/uri-list", "-o"],
+                ["xsel", "--clipboard", "--output"]):
+        try:
+            res = subprocess.run(cmd, capture_output=True, text=True, timeout=3)
+        except (OSError, subprocess.SubprocessError):
+            continue
+        if res.returncode == 0 and res.stdout.strip():
+            texts.append(res.stdout)
+    root = root or getattr(tk, "_default_root", None)
+    if root is not None:
+        for typ in ("text/uri-list", None):
+            try:
+                val = root.clipboard_get() if typ is None else root.clipboard_get(type=typ)
+            except tk.TclError:
+                continue
+            texts.append(_tk_bytes_text(val))
+    for text in texts:
+        found = _parse_uri_list(text)
+        if found:
             return found
-        finally:
-            user32.CloseClipboard()
-    except Exception:                                  # noqa: BLE001
-        return []
+    return []
+
 
 def _base_dir() -> Path:
-    """Куда класть настройки. На обычном ПК — %LOCALAPPDATA%.
+    """Куда класть настройки. Windows — %LOCALAPPDATA%, Linux — ~/.config.
 
     Если переменных нет (служба, урезанное окружение), Path.home() падает —
     тогда берём папку рядом с программой, но никогда не роняем запуск.
@@ -131,6 +260,14 @@ def _base_dir() -> Path:
         val = os.getenv(var)
         if val:
             return Path(val)
+    if os.name != "nt":
+        xdg = os.getenv("XDG_CONFIG_HOME")
+        if xdg:
+            return Path(xdg)
+        try:
+            return Path.home() / ".config"
+        except Exception:                              # noqa: BLE001
+            pass
     try:
         return Path.home()
     except Exception:                                  # noqa: BLE001
@@ -288,7 +425,7 @@ class ToolTip:
         except tk.TclError:
             pass
         tk.Label(tip, text=self.text, bg=pal["card"], fg=pal["text"],
-                 font=("Segoe UI", 9), justify="left", wraplength=420,
+                 font=(FONT_FAMILY, 9), justify="left", wraplength=420,
                  padx=10, pady=7, bd=1, relief="solid",
                  highlightthickness=0).pack()
         tip.update_idletasks()
@@ -329,9 +466,9 @@ class FilePanel(ttk.Frame):
         top = ttk.Frame(self, style="Card.TFrame")
         top.pack(fill="x", padx=14, pady=(12, 6))
         ttk.Label(top, text=T("Папка с исходными файлами:"), style="Card.TLabel",
-                  font=("Segoe UI", 10, "bold")).pack(side="left")
+                  font=(FONT_FAMILY, 10, "bold")).pack(side="left")
         self.var_folder = tk.StringVar()
-        self.ent = ttk.Entry(top, textvariable=self.var_folder, font=("Segoe UI", 10))
+        self.ent = ttk.Entry(top, textvariable=self.var_folder, font=(FONT_FAMILY, 10))
         self.ent.pack(side="left", fill="x", expand=True, padx=(10, 8))
         self.btn_browse = ttk.Button(top, text=T("Обзор…"), command=self.choose)
         self.btn_browse.pack(side="left")
@@ -353,7 +490,7 @@ class FilePanel(ttk.Frame):
             pal = app.pal
             self.tgl_rec = Toggle(opt, T("включая вложенные папки"), self.var_rec,
                                   command=self.reload, bg=pal["card"],
-                                  fg=pal["muted"], font=("Segoe UI", 9))
+                                  fg=pal["muted"], font=(FONT_FAMILY, 9))
             self.tgl_rec.pack(side="left")
 
         table = ttk.Frame(self, style="Card.TFrame")
@@ -565,7 +702,7 @@ class BaseTab(ttk.Frame):
         actions = ttk.Frame(self, style="Bg.TFrame")
         actions.pack(fill="x", **pad, pady=(12, 0))
         self.btn_go = tk.Button(actions, text="  " + T("Конвертировать") + "  ", command=self.start,
-                                font=("Segoe UI", 10, "bold"), bg=app.pal["accent"],
+                                font=(FONT_FAMILY, 10, "bold"), bg=app.pal["accent"],
                                 fg="white", activebackground=app.pal["accent"],
                                 activeforeground="white", relief="flat", bd=0,
                                 padx=10, pady=7, cursor="hand2",
@@ -578,7 +715,7 @@ class BaseTab(ttk.Frame):
         self.btn_open.pack(side="left")
         # куда сохраняла в прошлый раз — видно сразу, клик открывает папку
         self.lbl_last = tk.Label(actions, text="", bg=app.pal["bg"],
-                                 fg=app.pal["muted"], font=("Segoe UI", 8),
+                                 fg=app.pal["muted"], font=(FONT_FAMILY, 8),
                                  cursor="hand2", anchor="w")
         self.lbl_last.pack(side="left", padx=10)
         self.lbl_last.bind("<Button-1>", lambda e: self.open_out())
@@ -593,14 +730,14 @@ class BaseTab(ttk.Frame):
         head = ttk.Frame(logbox, style="Card.TFrame")
         head.pack(fill="x", padx=10, pady=(8, 0))
         ttk.Label(head, text=T("Журнал"), style="Card.TLabel",
-                  font=("Segoe UI", 9, "bold")).pack(side="left")
+                  font=(FONT_FAMILY, 9, "bold")).pack(side="left")
         self.lbl_hint = ttk.Label(head, text=T(self.hint), style="CardMuted.TLabel")
         self.lbl_hint.pack(side="right")
         body = ttk.Frame(logbox, style="Card.TFrame")
         body.pack(fill="both", expand=True, padx=10, pady=(4, 10))
         self.log = tk.Text(body, height=5, wrap="word", relief="flat", bd=0,
                            bg=app.pal["log_bg"], fg=app.pal["text"],
-                           font=("Consolas", 9), padx=10, pady=8, state="disabled")
+                           font=(FONT_MONO, 9), padx=10, pady=8, state="disabled")
         lsb = ttk.Scrollbar(body, orient="vertical", command=self.log.yview)
         self.log.configure(yscrollcommand=lsb.set)
         lsb.pack(side="right", fill="y")
@@ -618,7 +755,7 @@ class BaseTab(ttk.Frame):
         pal = self.app.pal
         # «Готово» — в цвет акцента, как и всё оформление; красный остаётся ошибкам
         self.log.tag_configure("ok", foreground=pal["accent"],
-                               font=("Segoe UI", 10, "bold"))
+                               font=(FONT_FAMILY, 10, "bold"))
         self.log.tag_configure("err", foreground=pal["err"])
         self.log.tag_configure("dim", foreground=pal["muted"])
         self.log.tag_configure("head", foreground=pal["text"])
@@ -784,7 +921,10 @@ class BaseTab(ttk.Frame):
 
     def open_out(self) -> None:
         if self.last_out and Path(self.last_out).exists():
-            os.startfile(str(self.last_out))           # noqa: S606
+            try:
+                open_path(self.last_out)
+            except OSError as exc:
+                messagebox.showerror(APP_NAME, T("не удалось открыть папку: {exc}", exc=exc))
 
 
 class ImagesTab(BaseTab):
@@ -796,7 +936,7 @@ class ImagesTab(BaseTab):
         row.pack(fill="x", padx=14, pady=12)
 
         ttk.Label(row, text=T("Сохранить в формате:"), style="Card.TLabel",
-                  font=("Segoe UI", 10, "bold")).pack(side="left")
+                  font=(FONT_FAMILY, 10, "bold")).pack(side="left")
         self.var_fmt = tk.StringVar(value="jpg")
         self.cmb_fmt = ttk.Combobox(row, textvariable=self.var_fmt, width=10, state="readonly",
                                     values=core.TARGET_FORMATS)
@@ -818,7 +958,7 @@ class ImagesTab(BaseTab):
         row2 = ttk.Frame(parent, style="Card.TFrame")
         row2.pack(fill="x", padx=14, pady=(0, 12))
         ttk.Label(row2, text=T("Размер:"), style="Card.TLabel",
-                  font=("Segoe UI", 10, "bold")).pack(side="left")
+                  font=(FONT_FAMILY, 10, "bold")).pack(side="left")
         self.var_size = tk.StringVar(value=T(list(core.SIZE_CHOICES)[0]))
         self.cmb_size = ttk.Combobox(row2, textvariable=self.var_size, width=16,
                                      state="readonly", values=shown(core.SIZE_CHOICES))
@@ -826,7 +966,7 @@ class ImagesTab(BaseTab):
         pal = self.app.pal
         self.var_meta = tk.BooleanVar(value=True)
         self.tgl_meta = Toggle(row2, T(META_TEXT), self.var_meta, bg=pal["card"],
-                               fg=pal["text"], font=("Segoe UI", 9))
+                               fg=pal["text"], font=(FONT_FAMILY, 9))
         self.tgl_meta.pack(side="left")
 
     def apply_theme(self) -> None:
@@ -910,21 +1050,21 @@ class VideoTab(BaseTab):
         row.pack(fill="x", padx=14, pady=(12, 4))
 
         ttk.Label(row, text=T("Формат:"), style="Card.TLabel",
-                  font=("Segoe UI", 10, "bold")).pack(side="left")
+                  font=(FONT_FAMILY, 10, "bold")).pack(side="left")
         self.var_fmt = tk.StringVar(value="mp4")
         self.cmb_fmt = ttk.Combobox(row, textvariable=self.var_fmt, width=6,
                                     state="readonly", values=core.VIDEO_FORMATS)
         self.cmb_fmt.pack(side="left", padx=(8, 18))
 
         ttk.Label(row, text=T("Разрешение:"), style="Card.TLabel",
-                  font=("Segoe UI", 10, "bold")).pack(side="left")
+                  font=(FONT_FAMILY, 10, "bold")).pack(side="left")
         self.var_res = tk.StringVar(value=T(list(core.RESOLUTIONS)[1]))
         self.cmb_res = ttk.Combobox(row, textvariable=self.var_res, width=26,
                                     state="readonly", values=shown(core.RESOLUTIONS))
         self.cmb_res.pack(side="left", padx=(8, 18))
 
         ttk.Label(row, text=T("Кадров в секунду:"), style="Card.TLabel",
-                  font=("Segoe UI", 10, "bold")).pack(side="left")
+                  font=(FONT_FAMILY, 10, "bold")).pack(side="left")
         self.var_fps = tk.StringVar(value=f"{core.DEFAULT_FPS:g}")
         self.cmb_fps = ttk.Combobox(row, textvariable=self.var_fps, width=7,
                                     state="readonly",
@@ -935,7 +1075,7 @@ class VideoTab(BaseTab):
         row2.pack(fill="x", padx=14, pady=(4, 12))
 
         ttk.Label(row2, text=T("Битрейт (кбит/с):"), style="Card.TLabel",
-                  font=("Segoe UI", 10, "bold")).pack(side="left")
+                  font=(FONT_FAMILY, 10, "bold")).pack(side="left")
         self.var_bitrate = tk.StringVar(value=str(core.DEFAULT_BITRATE))
         self.cmb_bitrate = ttk.Combobox(row2, textvariable=self.var_bitrate, width=7,
                                         state="readonly",
@@ -943,14 +1083,14 @@ class VideoTab(BaseTab):
         self.cmb_bitrate.pack(side="left", padx=(8, 18))
 
         ttk.Label(row2, text=T("Кадр:"), style="Card.TLabel",
-                  font=("Segoe UI", 10, "bold")).pack(side="left")
+                  font=(FONT_FAMILY, 10, "bold")).pack(side="left")
         self.var_fit = tk.StringVar(value=T(list(core.FIT_MODES)[0]))
         self.cmb_fit = ttk.Combobox(row2, textvariable=self.var_fit, width=28,
                                     state="readonly", values=shown(core.FIT_MODES))
         self.cmb_fit.pack(side="left", padx=(8, 18))
 
         ttk.Label(row2, text=T("Картинка держится:"), style="Card.TLabel",
-                  font=("Segoe UI", 10, "bold")).pack(side="left")
+                  font=(FONT_FAMILY, 10, "bold")).pack(side="left")
         self.var_hold = tk.StringVar(value=T(list(core.HOLD_CHOICES)[0]))
         self.cmb_hold = ttk.Combobox(row2, textvariable=self.var_hold, width=7,
                                      state="readonly", values=shown(core.HOLD_CHOICES))
@@ -1127,7 +1267,7 @@ PDF — это документ, а не картинка. Каждая его �
    оригинал снимок.jpg останется, результат будет снимок_2.jpg).
    «Размер» и «сохранять данные съёмки» — как на вкладке «Изображения».
 6. Галочка «окно поверх остальных» держит окно программы над другими —
-   удобно, когда таскаете файлы из Проводника.
+   удобно, когда таскаете файлы из Проводника (только Windows).
 7. Папку бросать не нужно: для папок есть вкладка «Изображения».
 
 Одна программа — одно окно: второй запуск не открывает вторую копию,
@@ -1143,7 +1283,8 @@ PDF — это документ, а не картинка. Каждая его �
   «Новая папка jpg_2» / «Новое имя» — рядом, ничего не трогая;
   «Отмена» — ничего не делать. «Запомнить выбор» убирает вопрос.
 • Внизу — журнал: что сделано, что пропущено и почему.
-• «Открыть папку» открывает папку с результатом в Проводнике.
+• «Открыть папку» открывает папку с результатом: в Проводнике (Windows)
+  или в файловом менеджере (Linux).
 • Форматы, папки, к/с и битрейт запоминаются до следующего запуска.
 • Тема (светлая / тёмная) — галочка в правом верхнем углу. Выбор тоже
   запоминается.
@@ -1170,8 +1311,19 @@ PDF — это документ, а не картинка. Каждая его �
   некоторые старые плееры могут не открыть файл — тогда берите mp4.
 • GIF как видео больше не предлагается: анимацию лучше делать в webm или mp4.
   GIF остался среди форматов картинок (это графический формат).
-• Проверка самой программы без окна: TransFormator.exe --selftest,
-  отчёт появится в %TEMP%\\converter_selftest.txt.
+• Проверка самой программы без окна: TransFormator --selftest
+  (в Windows — TransFormator.exe --selftest), отчёт converter_selftest.txt
+  появится в папке временных файлов.
+
+
+ЧТО НОВОГО В 2.2
+
+• Программа работает не только в Windows, но и в Linux (Ubuntu 22.04 и новее):
+  один файл-программа, ffmpeg внутри. Перетаскивание файлов и вставка из
+  буфера (Ctrl+V) работают и там, «открыть папку» — через файловый менеджер.
+• Обновление ffmpeg по кнопке — только в Windows (в Linux обновляют саму
+  программу). Остальные кодеки, HEIC, PDF и редкие форматы — одинаково.
+• В Linux нет галочки «окно поверх остальных»: Tk там этого не умеет.
 
 
 ЧТО НОВОГО В 2.1
@@ -1195,7 +1347,7 @@ PDF — это документ, а не картинка. Каждая его �
 Программирование — AI DeepSeek (агент lead).
 Исправления по аудиту — Claude (Anthropic).
 
-Версия %VERSION% · 11.12.2026
+Версия %VERSION% · 13.12.2026
 """.replace("%VERSION%", VERSION)
 
 
@@ -1233,9 +1385,15 @@ class CodecsWindow(tk.Toplevel):
         top = ttk.Frame(self, style="Bg.TFrame")
         top.pack(fill="x", padx=14, pady=(12, 4))
         ttk.Label(top, text=T("Что умеет эта копия программы"), style="Bg.TLabel",
-                  font=("Segoe UI", 11, "bold")).pack(anchor="w")
-        ttk.Label(top, text=T("В интернет программа выходит только по кнопкам ниже: сайт "
-                              "gyan.dev, проверка SHA-256. Встроенный ffmpeg остаётся запасным."),
+                  font=(FONT_FAMILY, 11, "bold")).pack(anchor="w")
+        if codecs_tf.UPDATER_OK:
+            intro = T("В интернет программа выходит только по кнопкам ниже: сайт "
+                      "gyan.dev, проверка SHA-256. Встроенный ffmpeg остаётся запасным.")
+        else:
+            intro = T("Обновление ffmpeg — только в Windows. В Linux используется "
+                      "встроенный ffmpeg или ffmpeg из системы (его ставят пакетным "
+                      "менеджером). Остальные кодеки — внутри программы.")
+        ttk.Label(top, text=intro,
                   style="BgMuted.TLabel", wraplength=720, justify="left").pack(anchor="w")
 
         body = ttk.Frame(self, style="Bg.TFrame")
@@ -1265,14 +1423,15 @@ class CodecsWindow(tk.Toplevel):
         foot = ttk.Frame(self, style="Bg.TFrame")
         foot.pack(fill="x", padx=14, pady=12)
         self.btn_check = ttk.Button(foot, text=T("Проверить обновление"), command=self.check)
-        self.btn_check.pack(side="left")
         self.btn_update = ttk.Button(foot, text=T("Обновить ffmpeg"), command=self.update_ff)
-        self.btn_update.pack(side="left", padx=(8, 0))
         self.btn_back = ttk.Button(foot, text=T("Вернуть встроенный"), command=self.back)
-        self.btn_back.pack(side="left", padx=(8, 0))
         self.btn_cancel = ttk.Button(foot, text=T("Отмена"), command=self.stop.set,
                                      state="disabled")
-        self.btn_cancel.pack(side="left", padx=(8, 0))
+        if codecs_tf.UPDATER_OK:                       # кнопки обновления — только Windows
+            self.btn_check.pack(side="left")
+            self.btn_update.pack(side="left", padx=(8, 0))
+            self.btn_back.pack(side="left", padx=(8, 0))
+            self.btn_cancel.pack(side="left", padx=(8, 0))
         ttk.Button(foot, text=T("Закрыть"), command=self.close).pack(side="right")
         self.protocol("WM_DELETE_WINDOW", self.close)
         self.fill()
@@ -1418,27 +1577,27 @@ class HelpWindow(tk.Toplevel):
         titles = tk.Frame(head, bg=pal["card"])
         titles.pack(side="left", fill="x", expand=True)
         self.lbl_title = tk.Label(titles, text=APP_NAME, bg=pal["card"],
-                                  fg=pal["text"], font=("Segoe UI", 18, "bold"),
+                                  fg=pal["text"], font=(FONT_FAMILY, 18, "bold"),
                                   anchor="w")
         self.lbl_title.pack(fill="x", pady=(16, 0))
         self.lbl_sub = tk.Label(titles, text=T("картинка → шестерёнка → кинолента: конвертация и видео"),
                                 bg=pal["card"], fg=pal["muted"],
-                                font=("Segoe UI", 9), anchor="w")
+                                font=(FONT_FAMILY, 9), anchor="w")
         self.lbl_sub.pack(fill="x")
 
         body = tk.Frame(self, bg=pal["bg"])
         body.pack(fill="both", expand=True, padx=14, pady=12)
         self.text = tk.Text(body, wrap="word", relief="flat", bd=0, bg=pal["log_bg"],
-                            fg=pal["text"], font=("Segoe UI", 10), padx=14, pady=12,
+                            fg=pal["text"], font=(FONT_FAMILY, 10), padx=14, pady=12,
                             spacing1=2, spacing3=2, insertbackground=pal["text"])
         sb = ttk.Scrollbar(body, orient="vertical", command=self.text.yview)
         self.text.configure(yscrollcommand=sb.set)
         sb.pack(side="right", fill="y")
         self.text.pack(side="left", fill="both", expand=True)
         self.text.insert("1.0", help_text())
-        self.text.tag_configure("h", font=("Segoe UI", 10, "bold"),
+        self.text.tag_configure("h", font=(FONT_FAMILY, 10, "bold"),
                                 foreground=pal["accent"], spacing1=10, spacing3=2)
-        self.text.tag_configure("k", font=("Consolas", 9), background=pal["card2"])
+        self.text.tag_configure("k", font=(FONT_MONO, 9), background=pal["card2"])
         for header in i18n.HELP_HEADERS.get(i18n.LANG, i18n.HELP_HEADERS["ru"]):
             pos = self.text.search(header, "1.0", stopindex="end", nocase=False)
             if pos:
@@ -1495,7 +1654,10 @@ class HelpWindow(tk.Toplevel):
         if not readme.exists():
             readme = base / "README.txt"
         if readme.exists():
-            os.startfile(str(readme))                  # noqa: S606
+            try:
+                open_path(readme)
+            except OSError as exc:
+                messagebox.showerror(APP_NAME, T("не удалось открыть папку: {exc}", exc=exc))
         else:
             messagebox.showinfo(APP_NAME, T("Файл README.txt не найден рядом с программой."))
 
@@ -1543,7 +1705,7 @@ class AutoTab(ttk.Frame):
         row.pack(fill="x", padx=14, pady=(12, 6))
 
         ttk.Label(row, text=T("Сохранять в формате:"), style="Card.TLabel",
-                  font=("Segoe UI", 10, "bold")).pack(side="left")
+                  font=(FONT_FAMILY, 10, "bold")).pack(side="left")
         self.var_fmt = tk.StringVar(value="jpg")
         self.cmb_fmt = ttk.Combobox(row, textvariable=self.var_fmt, width=8,
                                     state="readonly", values=core.TARGET_FORMATS)
@@ -1560,7 +1722,7 @@ class AutoTab(ttk.Frame):
         self.lbl_q_val.pack(side="left")
 
         ttk.Label(row, text=T("Размер:"), style="Card.TLabel",
-                  font=("Segoe UI", 10, "bold")).pack(side="left", padx=(18, 0))
+                  font=(FONT_FAMILY, 10, "bold")).pack(side="left", padx=(18, 0))
         self.var_size = tk.StringVar(value=T(list(core.SIZE_CHOICES)[0]))
         self.cmb_size = ttk.Combobox(row, textvariable=self.var_size, width=16,
                                      state="readonly", values=shown(core.SIZE_CHOICES))
@@ -1571,16 +1733,17 @@ class AutoTab(ttk.Frame):
         self.var_over = tk.BooleanVar(value=False)
         self.tgl_over = Toggle(row2, T("перезаписывать существующие"), self.var_over,
                                bg=pal["card"], fg=pal["text"],
-                               font=("Segoe UI", 9))
+                               font=(FONT_FAMILY, 9))
         self.tgl_over.pack(side="left")
         self.var_top = tk.BooleanVar(value=False)
         self.tgl_top = Toggle(row2, T("окно поверх остальных"), self.var_top,
                               command=self._on_top, bg=pal["card"],
-                              fg=pal["text"], font=("Segoe UI", 9))
-        self.tgl_top.pack(side="left", padx=18)
+                              fg=pal["text"], font=(FONT_FAMILY, 9))
+        if os.name == "nt":                            # в Linux Tk не умеет «поверх всех»
+            self.tgl_top.pack(side="left", padx=18)
         self.var_meta = tk.BooleanVar(value=True)
         self.tgl_meta = Toggle(row2, T(META_TEXT), self.var_meta, bg=pal["card"],
-                               fg=pal["text"], font=("Segoe UI", 9))
+                               fg=pal["text"], font=(FONT_FAMILY, 9))
         self.tgl_meta.pack(side="left")
         ttk.Label(row2, text=T("имя занято → снимок_2.jpg"),
                   style="CardMuted.TLabel").pack(side="right")
@@ -1589,7 +1752,7 @@ class AutoTab(ttk.Frame):
                              highlightbackground=pal["accent"])
         self.zone.pack(fill="both", expand=True, **pad, pady=(12, 0))
         self.lbl_zone = tk.Label(self.zone, text=T(self.HINT), bg=pal["card2"],
-                                 fg=pal["text"], font=("Segoe UI", 11),
+                                 fg=pal["text"], font=(FONT_FAMILY, 11),
                                  justify="center")
         self.lbl_zone.pack(expand=True, fill="both")
 
@@ -1619,7 +1782,7 @@ class AutoTab(ttk.Frame):
         body.pack(fill="both", expand=True, padx=10, pady=10)
         self.log = tk.Text(body, height=6, wrap="word", relief="flat", bd=0,
                            bg=pal["log_bg"], fg=pal["text"],
-                           font=("Consolas", 9), padx=10, pady=8, state="disabled")
+                           font=(FONT_MONO, 9), padx=10, pady=8, state="disabled")
         lsb = ttk.Scrollbar(body, orient="vertical", command=self.log.yview)
         self.log.configure(yscrollcommand=lsb.set)
         lsb.pack(side="right", fill="y")
@@ -1652,7 +1815,7 @@ class AutoTab(ttk.Frame):
     def _retag_log(self) -> None:
         pal = self.app.pal
         self.log.tag_configure("ok", foreground=pal["accent"],
-                               font=("Segoe UI", 10, "bold"))
+                               font=(FONT_FAMILY, 10, "bold"))
         self.log.tag_configure("err", foreground=pal["err"])
         self.log.tag_configure("dim", foreground=pal["muted"])
         self.log.tag_configure("head", foreground=pal["text"])
@@ -1742,7 +1905,7 @@ class AutoTab(ttk.Frame):
             self.add_paths(list(names))
 
     def paste(self) -> None:
-        files = clipboard_files()
+        files = clipboard_files(self)
         if not files:
             self.write_log(T("В буфере нет файлов. Скопируйте их в Проводнике (Ctrl+C)."), "dim")
             return
@@ -1751,7 +1914,7 @@ class AutoTab(ttk.Frame):
     def open_out(self) -> None:
         if self.last_dir and Path(self.last_dir).is_dir():
             try:
-                os.startfile(str(self.last_dir))
+                open_path(self.last_dir)
             except OSError as exc:
                 self.write_log(T("не удалось открыть папку: {exc}", exc=exc), "err")
 
@@ -1854,8 +2017,12 @@ class App(_TkBase):
         }
         self.title(T(APP_TITLE))
         self.configure(bg=self.pal["bg"])
-        self.geometry("1060x830")
-        self.minsize(940, 720)
+        # Окно не должно вылезать за край экрана: на 1366×768 и в маленьком
+        # виртуальном экране кнопки внизу иначе оказываются за границей.
+        win_w = min(1060, max(760, self.winfo_screenwidth() - 40))
+        win_h = min(830, max(600, self.winfo_screenheight() - 90))
+        self.geometry(f"{win_w}x{win_h}")
+        self.minsize(min(940, win_w - 20), min(720, win_h - 20))
         self._icon()
         self._style()
 
@@ -1874,7 +2041,7 @@ class App(_TkBase):
         self.var_dark = tk.BooleanVar(value=self.theme == "dark")
         self.tgl_theme = Toggle(row1, T("Тёмная тема"), self.var_dark,
                                 command=self._on_theme, bg=self.pal["bg"],
-                                fg=self.pal["text"], font=("Segoe UI", 9))
+                                fg=self.pal["text"], font=(FONT_FAMILY, 9))
         self.tgl_theme.pack(side="right", padx=(0, 12))
         names = list(i18n.LANGS.values())
         self.var_lang = tk.StringVar(value=i18n.LANGS[i18n.LANG])
@@ -1972,6 +2139,17 @@ class App(_TkBase):
     # --- значок --------------------------------------------------------------
     def _icon(self) -> None:
         base = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
+        if os.name != "nt":
+            # В Linux iconbitmap(.ico) не работает — значок задаётся картинкой PNG
+            for p in (base / "icon.png", Path(__file__).resolve().parent / "icon.png"):
+                try:
+                    if p.is_file():
+                        self._icon_img = tk.PhotoImage(file=str(p))
+                        self.iconphoto(True, self._icon_img)
+                        return
+                except Exception:                      # noqa: BLE001
+                    continue
+            return
         for p in (base / "icon.ico", Path(sys.executable).parent / "icon.ico"):
             try:
                 if p.is_file():
@@ -2038,7 +2216,7 @@ class App(_TkBase):
             st.theme_use("clam")
         except tk.TclError:
             pass
-        st.configure(".", font=("Segoe UI", 10))
+        st.configure(".", font=(FONT_FAMILY, 10))
         st.configure("Bg.TFrame", background=pal["bg"])
         st.configure("Card.TFrame", background=pal["card"], relief="flat")
         st.configure("Card.TLabel", background=pal["card"], foreground=pal["text"])
@@ -2048,25 +2226,25 @@ class App(_TkBase):
         st.configure("BgMuted.TLabel", background=pal["bg"], foreground=pal["muted"])
         st.configure("Bg.TLabel", background=pal["bg"], foreground=pal["text"])
         st.configure("Title.TLabel", background=pal["bg"], foreground=pal["text"],
-                     font=("Segoe UI", 16, "bold"))
+                     font=(FONT_FAMILY, 16, "bold"))
         st.configure("TNotebook", background=pal["bg"], borderwidth=0, tabmargins=(0, 6, 0, 0))
         # Активная вкладка — оранжевая, крупнее и с белым текстом;
         # неактивная — серая, мельче, текст тёмно-серый. Одинаково в обеих темах.
-        st.configure("TNotebook.Tab", font=("Segoe UI", 9), padding=(14, 6),
+        st.configure("TNotebook.Tab", font=(FONT_FAMILY, 9), padding=(14, 6),
                      background=pal["tab_off"], foreground=pal["tab_fg"], borderwidth=0)
         st.map("TNotebook.Tab",
                background=[("selected", TAB_ON_BG), ("active", TAB_ON_HOVER),
                            ("!selected", pal["tab_off"])],
                foreground=[("selected", TAB_ON_FG), ("!selected", pal["tab_fg"])],
-               font=[("selected", ("Segoe UI", 11, "bold")),
-                     ("!selected", ("Segoe UI", 9))],
+               font=[("selected", (FONT_FAMILY, 11, "bold")),
+                     ("!selected", (FONT_FAMILY, 9))],
                padding=[("selected", (22, 12)), ("!selected", (14, 5))],
                relief=[("selected", "flat"), ("!selected", "flat")],
                expand=[("selected", (0, 0, 0, 3)), ("!selected", (0, 0, 0, 0))])
         st.configure("Treeview", background=pal["tree_bg"], fieldbackground=pal["tree_bg"],
-                     foreground=pal["text"], rowheight=24, font=("Segoe UI", 9),
+                     foreground=pal["text"], rowheight=24, font=(FONT_FAMILY, 9),
                      bordercolor=pal["border"])
-        st.configure("Treeview.Heading", font=("Segoe UI", 9, "bold"),
+        st.configure("Treeview.Heading", font=(FONT_FAMILY, 9, "bold"),
                      background=pal["tree_head"], foreground=pal["text"],
                      bordercolor=pal["border"])
         st.map("Treeview", background=[("selected", pal["sel"])],
@@ -2121,7 +2299,7 @@ class App(_TkBase):
         result: dict[str, str | None] = {"v": None}
 
         ttk.Label(top, text=text, style="Card.TLabel",
-                  font=("Segoe UI", 11, "bold")).pack(anchor="w", padx=20, pady=(18, 6))
+                  font=(FONT_FAMILY, 11, "bold")).pack(anchor="w", padx=20, pady=(18, 6))
         ttk.Label(top, text=detail, style="CardMuted.TLabel",
                   wraplength=520).pack(anchor="w", padx=20)
 
@@ -2142,7 +2320,7 @@ class App(_TkBase):
         row = ttk.Frame(top, style="Card.TFrame")
         row.pack(fill="x", padx=20, pady=(16, 8))
         btn_over = tk.Button(row, text=T("Перезаписать"), command=lambda: pick("overwrite"),
-                             font=("Segoe UI", 10, "bold"), bg=pal["accent"], fg="white",
+                             font=(FONT_FAMILY, 10, "bold"), bg=pal["accent"], fg="white",
                              activebackground=pal["accent_dark"], activeforeground="white",
                              relief="flat", bd=0, padx=14, pady=6, cursor="hand2")
         btn_over.pack(side="left")
@@ -2154,13 +2332,13 @@ class App(_TkBase):
             tk.Checkbutton(top, text=T("очистить папку перед записью (старые картинки удалятся, другие файлы останутся)"),
                            variable=clear_it, bg=pal["card"], fg=pal["text"],
                            activebackground=pal["card"], activeforeground=pal["text"],
-                           selectcolor=pal["card2"], font=("Segoe UI", 9),
+                           selectcolor=pal["card2"], font=(FONT_FAMILY, 9),
                            highlightthickness=0, bd=0).pack(anchor="w", padx=20, pady=(2, 2))
 
         tk.Checkbutton(top, text=T("запомнить выбор и больше не спрашивать"),
                        variable=remember, bg=pal["card"], fg=pal["muted"],
                        activebackground=pal["card"], activeforeground=pal["text"],
-                       selectcolor=pal["card2"], font=("Segoe UI", 9),
+                       selectcolor=pal["card2"], font=(FONT_FAMILY, 9),
                        highlightthickness=0, bd=0).pack(anchor="w", padx=20, pady=(0, 16))
 
         top.bind("<Escape>", lambda e: top.destroy())
@@ -2499,7 +2677,7 @@ def _selftest() -> int:
         lines.append(traceback.format_exc())
 
     lines.insert(0, f"РЕЗУЛЬТАТ: {'OK' if ok else 'ПРОВАЛ'}  ({APP_NAME} {VERSION})")
-    report = Path(os.getenv("TEMP") or ".") / "converter_selftest.txt"
+    report = Path(tempfile.gettempdir()) / "converter_selftest.txt"
     try:
         report.write_text("\n".join(lines), encoding="utf-8")
     except Exception:                                  # noqa: BLE001
@@ -2532,6 +2710,8 @@ def main() -> None:
                 app.after(400, app.open_help)
         elif tab is not None:
             app.nb.select(tab)
+        if os.name != "nt":
+            app.after(250, lambda: _watch_instance(app))   # вторая копия просит показаться
         app.mainloop()
         if not app.restart:
             break

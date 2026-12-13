@@ -148,107 +148,110 @@ def main() -> int:
           f"видео из EXR и RAW собрано ({rep_v.summary()})")
 
     print("\n3. Обновление ffmpeg (локальный сервер вместо gyan.dev)")
-    check(codecs_tf.is_newer("9.1", "9.0.2-essentials_build-www.gyan.dev"), "9.1 новее 9.0.2")
-    check(not codecs_tf.is_newer("9.0.2", "9.0.2-essentials_build"), "9.0.2 не новее 9.0.2")
-    check(not codecs_tf.is_newer("8.1", "9.0"), "8.1 не новее 9.0")
-    good_zip = make_zip(Path(BUNDLED))
-    sha = hashlib.sha256(good_zip).hexdigest()
-    # 3а. https обязателен
-    point_to("http://127.0.0.1:1/")
-    try:
-        codecs_tf.latest_version()
-        check(False, "http без s должен отказать")
-    except ValueError as exc:
-        check("https" in str(exc), "по http не качаем — только https")
-    # дальше — сервер по http; проверку https временно выключаем (её проверили выше)
-    real_get = codecs_tf._get
+    if not codecs_tf.UPDATER_OK:
+        print("  ПРОПУЩЕНО: обновление ffmpeg — только Windows")
+    else:
+        check(codecs_tf.is_newer("9.1", "9.0.2-essentials_build-www.gyan.dev"), "9.1 новее 9.0.2")
+        check(not codecs_tf.is_newer("9.0.2", "9.0.2-essentials_build"), "9.0.2 не новее 9.0.2")
+        check(not codecs_tf.is_newer("8.1", "9.0"), "8.1 не новее 9.0")
+        good_zip = make_zip(Path(BUNDLED))
+        sha = hashlib.sha256(good_zip).hexdigest()
+        # 3а. https обязателен
+        point_to("http://127.0.0.1:1/")
+        try:
+            codecs_tf.latest_version()
+            check(False, "http без s должен отказать")
+        except ValueError as exc:
+            check("https" in str(exc), "по http не качаем — только https")
+        # дальше — сервер по http; проверку https временно выключаем (её проверили выше)
+        real_get = codecs_tf._get
 
-    def plain_get(url, timeout=30):
-        import urllib.request
-        return urllib.request.urlopen(url, timeout=timeout)
+        def plain_get(url, timeout=30):
+            import urllib.request
+            return urllib.request.urlopen(url, timeout=timeout)
 
-    codecs_tf._get = plain_get
-    try:
-        # 3б. архив подменён → ничего не установлено
-        srv, base = serve({"release-version": b"9.9\n", "ffmpeg-release-essentials.zip": good_zip + b"X",
-                           "ffmpeg-release-essentials.zip.sha256": sha.encode()})
-        point_to(base)
+        codecs_tf._get = plain_get
         try:
-            codecs_tf.update_ffmpeg()
-            check(False, "подменённый архив должен быть отвергнут")
-        except RuntimeError as exc:
-            check("контрольной суммой" in str(exc), f"подмена поймана: {exc}")
-        check(codecs_tf.active_ffmpeg() is None and core.find_ffmpeg() == BUNDLED, "остался встроенный ffmpeg")
-        check(not (codecs_tf.store_dir() / "download.zip.part").exists(), "недокачанный архив удалён")
-        srv.shutdown()
-        # 3в. мусор вместо версии
-        srv, base = serve({"release-version": b"<html>", "ffmpeg-release-essentials.zip": good_zip,
-                           "ffmpeg-release-essentials.zip.sha256": sha.encode()})
-        point_to(base)
-        try:
-            codecs_tf.update_ffmpeg()
-            check(False, "ответ-мусор должен отказать")
-        except RuntimeError as exc:
-            check("непонятный ответ" in str(exc), "непонятная версия — отказ")
-        srv.shutdown()
-        # 3г. архив без ffmpeg.exe
-        bad = make_zip(ROOT / "icon.png", inner="x/README.txt")
-        srv, base = serve({"release-version": b"9.9", "ffmpeg-release-essentials.zip": bad,
-                           "ffmpeg-release-essentials.zip.sha256": hashlib.sha256(bad).hexdigest().encode()})
-        point_to(base)
-        try:
-            codecs_tf.update_ffmpeg()
-            check(False, "архив без ffmpeg должен отказать")
-        except RuntimeError as exc:
-            check("bin/ffmpeg.exe" in str(exc), "нет bin/ffmpeg.exe — отказ")
-        srv.shutdown()
-        # 3д. «ffmpeg», который не работает (подделка) — проверка пробной сборкой
-        fake = make_zip(ROOT / "icon.png")
-        srv, base = serve({"release-version": b"9.9", "ffmpeg-release-essentials.zip": fake,
-                           "ffmpeg-release-essentials.zip.sha256": hashlib.sha256(fake).hexdigest().encode()})
-        point_to(base)
-        try:
-            codecs_tf.update_ffmpeg()
-            check(False, "неработающий ffmpeg должен быть отвергнут")
-        except Exception as exc:                            # noqa: BLE001
-            check("проверку" in str(exc) or isinstance(exc, OSError), f"неработающий ffmpeg отвергнут: {exc}")
-        check(codecs_tf.active_ffmpeg() is None, "после отказа включённого скачанного нет")
-        check(not any(codecs_tf.store_dir().glob("ffmpeg-*")), "папка отвергнутой версии удалена")
-        srv.shutdown()
-        # 3е. правильный архив → включается, find_ffmpeg берёт его
-        srv, base = serve({"release-version": b"9.9", "ffmpeg-release-essentials.zip": good_zip,
-                           "ffmpeg-release-essentials.zip.sha256": (sha + "  ffmpeg-release-essentials.zip\n").encode()})
-        point_to(base)
-        seen = []
-        path = codecs_tf.update_ffmpeg(progress=lambda g, t: seen.append((g, t)))
-        check(Path(path).is_file() and codecs_tf.active_ffmpeg() == path, "новый ffmpeg установлен и включён")
-        check(core.find_ffmpeg() == path, "программа берёт скачанный ffmpeg")
-        check(seen and seen[-1][0] == len(good_zip), "прогресс дошёл до конца")
-        meta = json.loads((codecs_tf.store_dir() / "active.json").read_text(encoding="utf-8"))
-        check(meta["sha256"] == hashlib.sha256(Path(path).read_bytes()).hexdigest(), "записан SHA-256 exe")
-        r = core.make_video([ROOT / "icon.png"], "mp4", out_path=WORK / "new.mp4")
-        check((WORK / "new.mp4").stat().st_size > 500, "видео собирается скачанным ffmpeg")
-        # 3ж. скачанный exe подменили на диске → не используется
-        with open(path, "r+b") as f:
-            f.seek(1000)
-            f.write(b"EVIL")
-        check(codecs_tf.active_ffmpeg() is None and core.find_ffmpeg() == BUNDLED,
-              "подменённый на диске ffmpeg не запускается, работает встроенный")
-        # 3з. «Вернуть встроенный»
-        codecs_tf.use_bundled()
-        check(not (codecs_tf.store_dir() / "active.json").exists()
-              and not any(codecs_tf.store_dir().glob("ffmpeg-*")), "«Вернуть встроенный» убирает скачанный")
-        # 3и. отмена загрузки
-        ev = threading.Event()
-        ev.set()
-        try:
-            codecs_tf.update_ffmpeg(stop=ev)
-            check(False, "отмена должна прервать")
-        except InterruptedError:
-            check(codecs_tf.active_ffmpeg() is None, "отмена: ничего не установлено")
-        srv.shutdown()
-    finally:
-        codecs_tf._get = real_get
+            # 3б. архив подменён → ничего не установлено
+            srv, base = serve({"release-version": b"9.9\n", "ffmpeg-release-essentials.zip": good_zip + b"X",
+                               "ffmpeg-release-essentials.zip.sha256": sha.encode()})
+            point_to(base)
+            try:
+                codecs_tf.update_ffmpeg()
+                check(False, "подменённый архив должен быть отвергнут")
+            except RuntimeError as exc:
+                check("контрольной суммой" in str(exc), f"подмена поймана: {exc}")
+            check(codecs_tf.active_ffmpeg() is None and core.find_ffmpeg() == BUNDLED, "остался встроенный ffmpeg")
+            check(not (codecs_tf.store_dir() / "download.zip.part").exists(), "недокачанный архив удалён")
+            srv.shutdown()
+            # 3в. мусор вместо версии
+            srv, base = serve({"release-version": b"<html>", "ffmpeg-release-essentials.zip": good_zip,
+                               "ffmpeg-release-essentials.zip.sha256": sha.encode()})
+            point_to(base)
+            try:
+                codecs_tf.update_ffmpeg()
+                check(False, "ответ-мусор должен отказать")
+            except RuntimeError as exc:
+                check("непонятный ответ" in str(exc), "непонятная версия — отказ")
+            srv.shutdown()
+            # 3г. архив без ffmpeg.exe
+            bad = make_zip(ROOT / "icon.png", inner="x/README.txt")
+            srv, base = serve({"release-version": b"9.9", "ffmpeg-release-essentials.zip": bad,
+                               "ffmpeg-release-essentials.zip.sha256": hashlib.sha256(bad).hexdigest().encode()})
+            point_to(base)
+            try:
+                codecs_tf.update_ffmpeg()
+                check(False, "архив без ffmpeg должен отказать")
+            except RuntimeError as exc:
+                check("bin/ffmpeg.exe" in str(exc), "нет bin/ffmpeg.exe — отказ")
+            srv.shutdown()
+            # 3д. «ffmpeg», который не работает (подделка) — проверка пробной сборкой
+            fake = make_zip(ROOT / "icon.png")
+            srv, base = serve({"release-version": b"9.9", "ffmpeg-release-essentials.zip": fake,
+                               "ffmpeg-release-essentials.zip.sha256": hashlib.sha256(fake).hexdigest().encode()})
+            point_to(base)
+            try:
+                codecs_tf.update_ffmpeg()
+                check(False, "неработающий ffmpeg должен быть отвергнут")
+            except Exception as exc:                            # noqa: BLE001
+                check("проверку" in str(exc) or isinstance(exc, OSError), f"неработающий ffmpeg отвергнут: {exc}")
+            check(codecs_tf.active_ffmpeg() is None, "после отказа включённого скачанного нет")
+            check(not any(codecs_tf.store_dir().glob("ffmpeg-*")), "папка отвергнутой версии удалена")
+            srv.shutdown()
+            # 3е. правильный архив → включается, find_ffmpeg берёт его
+            srv, base = serve({"release-version": b"9.9", "ffmpeg-release-essentials.zip": good_zip,
+                               "ffmpeg-release-essentials.zip.sha256": (sha + "  ffmpeg-release-essentials.zip\n").encode()})
+            point_to(base)
+            seen = []
+            path = codecs_tf.update_ffmpeg(progress=lambda g, t: seen.append((g, t)))
+            check(Path(path).is_file() and codecs_tf.active_ffmpeg() == path, "новый ffmpeg установлен и включён")
+            check(core.find_ffmpeg() == path, "программа берёт скачанный ffmpeg")
+            check(seen and seen[-1][0] == len(good_zip), "прогресс дошёл до конца")
+            meta = json.loads((codecs_tf.store_dir() / "active.json").read_text(encoding="utf-8"))
+            check(meta["sha256"] == hashlib.sha256(Path(path).read_bytes()).hexdigest(), "записан SHA-256 exe")
+            r = core.make_video([ROOT / "icon.png"], "mp4", out_path=WORK / "new.mp4")
+            check((WORK / "new.mp4").stat().st_size > 500, "видео собирается скачанным ffmpeg")
+            # 3ж. скачанный exe подменили на диске → не используется
+            with open(path, "r+b") as f:
+                f.seek(1000)
+                f.write(b"EVIL")
+            check(codecs_tf.active_ffmpeg() is None and core.find_ffmpeg() == BUNDLED,
+                  "подменённый на диске ffmpeg не запускается, работает встроенный")
+            # 3з. «Вернуть встроенный»
+            codecs_tf.use_bundled()
+            check(not (codecs_tf.store_dir() / "active.json").exists()
+                  and not any(codecs_tf.store_dir().glob("ffmpeg-*")), "«Вернуть встроенный» убирает скачанный")
+            # 3и. отмена загрузки
+            ev = threading.Event()
+            ev.set()
+            try:
+                codecs_tf.update_ffmpeg(stop=ev)
+                check(False, "отмена должна прервать")
+            except InterruptedError:
+                check(codecs_tf.active_ffmpeg() is None, "отмена: ничего не установлено")
+            srv.shutdown()
+        finally:
+            codecs_tf._get = real_get
 
     print("\n4. Окно «Кодеки…» открывается на всех языках")
     import app as ui

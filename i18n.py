@@ -218,6 +218,15 @@ _TR: dict[str, tuple[str, str]] = {
         ("There are no files on the clipboard. Copy them in Explorer (Ctrl+C).",
          "Panoda dosya yok. Dosyaları Gezgin'de kopyalayın (Ctrl+C)."),
     "не удалось открыть папку: {exc}": ("could not open the folder: {exc}", "klasör açılamadı: {exc}"),
+    "Обновление ffmpeg — только в Windows. В Linux используется "
+    "встроенный ffmpeg или ffmpeg из системы (его ставят пакетным "
+    "менеджером). Остальные кодеки — внутри программы.":
+        ("ffmpeg updates are available in Windows only. On Linux the built-in ffmpeg "
+         "or the system ffmpeg is used (installed by the package manager). "
+         "All other codecs are inside the program.",
+         "ffmpeg güncellemesi yalnızca Windows'ta. Linux'ta yerleşik ffmpeg veya "
+         "sistemdeki ffmpeg kullanılır (paket yöneticisiyle kurulur). "
+         "Diğer kodekler programın içindedir."),
     "Готово: {src} → {names} ({size})": ("Done: {src} → {names} ({size})", "Tamam: {src} → {names} ({size})"),
 
     # --- вопрос о существующих файлах
@@ -478,13 +487,13 @@ _TR: dict[str, tuple[str, str]] = {
 HELP_HEADERS = {
     "ru": ("ЧТО ЭТО", "ВКЛАДКА «ИЗОБРАЖЕНИЯ»", "ВКЛАДКА «ВИДЕО»", "ОДНА КАРТИНКА = ОДИН КАДР",
            "АВТОКОНВЕРТЕР — один или несколько файлов", "ОБЩЕЕ ДЛЯ ВСЕХ ВКЛАДОК",
-           "ЕСЛИ ЧТО-ТО НЕ ТАК", "ЧТО НОВОГО В 2.1", "АВТОРЫ"),
+           "ЕСЛИ ЧТО-ТО НЕ ТАК", "ЧТО НОВОГО В 2.2", "ЧТО НОВОГО В 2.1", "АВТОРЫ"),
     "en": ("WHAT IT IS", "THE “IMAGES” TAB", "THE “VIDEO” TAB", "ONE IMAGE = ONE FRAME",
            "AUTO CONVERTER — one or several files", "COMMON TO ALL TABS",
-           "IF SOMETHING GOES WRONG", "WHAT'S NEW IN 2.1", "AUTHORS"),
+           "IF SOMETHING GOES WRONG", "WHAT'S NEW IN 2.2", "WHAT'S NEW IN 2.1", "AUTHORS"),
     "tr": ("BU NEDİR", "“RESİMLER” SEKMESİ", "“VİDEO” SEKMESİ", "BİR RESİM = BİR KARE",
            "OTOMATİK DÖNÜŞTÜRÜCÜ — bir ya da birkaç dosya", "TÜM SEKMELER İÇİN ORTAK",
-           "BİR SORUN OLURSA", "2.1 SÜRÜMÜNDEKİ YENİLİKLER", "YAZARLAR"),
+           "BİR SORUN OLURSA", "2.2 SÜRÜMÜNDEKİ YENİLİKLER", "2.1 SÜRÜMÜNDEKİ YENİLİKLER", "YAZARLAR"),
 }
 
 
@@ -577,7 +586,7 @@ AUTO CONVERTER — one or several files
 5. If the name is taken, the program makes photo_2.jpg. The tick
    “overwrite existing” allows replacing, but source files are never
    overwritten: neither the file itself nor other files dropped with it.
-6. “window always on top” keeps the program above other windows.
+6. “window always on top” keeps the program above other windows (Windows only).
 
 One program — one window: starting it again brings up the open copy.
 
@@ -607,8 +616,20 @@ IF SOMETHING GOES WRONG
   site (gyan.dev, checksum verified). The built-in ffmpeg stays as a
   fallback: “Back to built-in” undoes the update.
 • MPG (MPEG-2) works best at 720p and FullHD; for 2K and 4K take mp4.
-• Self-check without a window: TransFormator.exe --selftest,
-  the report appears in %TEMP%\\converter_selftest.txt.
+• Self-check without a window: TransFormator --selftest (on Windows —
+  TransFormator.exe --selftest), the report converter_selftest.txt appears
+  in the temporary folder.
+
+
+WHAT'S NEW IN 2.2
+
+• The program now runs not only on Windows but also on Linux (Ubuntu 22.04
+  and newer): one program file with ffmpeg inside. Dragging files and
+  pasting from the clipboard (Ctrl+V) work there too; “open folder” uses the
+  file manager.
+• ffmpeg update on request is Windows-only (on Linux update the program
+  itself). All other codecs, HEIC, PDF and rare formats are the same.
+• On Linux there is no “window always on top”: Tk cannot do it there.
 
 
 WHAT'S NEW IN 2.1
@@ -633,7 +654,7 @@ Verification and additions — Ilya Belykh (Mrak)
 Programming — AI DeepSeek (lead agent).
 Fixes after the audit — Claude (Anthropic).
 
-Version %VERSION% · 11.12.2026
+Version %VERSION% · 13.12.2026
 """
 
 
@@ -726,7 +747,8 @@ OTOMATİK DÖNÜŞTÜRÜCÜ — bir ya da birkaç dosya
 5. Ad doluysa program foto_2.jpg oluşturur. “mevcutların üzerine yaz”
    işareti değiştirmeye izin verir, ama kaynak dosyalar asla ezilmez:
    ne dosyanın kendisi ne de onunla birlikte bırakılan diğer dosyalar.
-6. “pencere her zaman üstte” programı diğer pencerelerin üstünde tutar.
+6. “pencere her zaman üstte” programı diğer pencerelerin üstünde tutar
+   (yalnızca Windows).
 
 Bir program — bir pencere: yeniden başlatmak açık kopyayı öne getirir.
 
@@ -756,8 +778,19 @@ BİR SORUN OLURSA
   siteden (gyan.dev, sağlama toplamı denetimiyle) günceller. Yerleşik ffmpeg
   yedek olarak kalır: «Yerleşiğe dön» güncellemeyi geri alır.
 • MPG (MPEG-2) en iyi 720p ve FullHD'de çalışır; 2K ve 4K için mp4 seçin.
-• Pencere olmadan kendi kendini sınama: TransFormator.exe --selftest,
-  rapor %TEMP%\\converter_selftest.txt dosyasında.
+• Pencere olmadan kendi kendini sınama: TransFormator --selftest (Windows'ta
+  TransFormator.exe --selftest), rapor geçici klasördeki
+  converter_selftest.txt dosyasında.
+
+
+2.2 SÜRÜMÜNDEKİ YENİLİKLER
+
+• Program artık yalnızca Windows'ta değil Linux'ta da (Ubuntu 22.04 ve üstü)
+  çalışır: ffmpeg içeren tek program dosyası. Dosya sürüklemek ve panodan
+  yapıştırmak (Ctrl+V) orada da çalışır; “klasörü aç” dosya yöneticisini açar.
+• ffmpeg'i düğmeyle güncelleme yalnızca Windows'ta (Linux'ta programın yeni
+  sürümü indirilir). Diğer kodekler, HEIC, PDF ve nadir biçimler aynı.
+• Linux'ta “pencere her zaman üstte” yok: Tk bunu orada yapamıyor.
 
 
 2.1 SÜRÜMÜNDEKİ YENİLİKLER
@@ -781,7 +814,7 @@ Doğrulama ve eklemeler — İlya Belykh (Mrak)
 Programlama — AI DeepSeek (lead ajanı).
 Denetim sonrası düzeltmeler — Claude (Anthropic).
 
-Sürüm %VERSION% · 11.12.2026
+Sürüm %VERSION% · 13.12.2026
 """
 
 HELP = {"en": HELP_EN, "tr": HELP_TR}

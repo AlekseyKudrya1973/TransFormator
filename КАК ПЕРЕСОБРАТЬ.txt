@@ -1,30 +1,56 @@
-КАК ПРАВИТЬ И ПЕРЕСОБИРАТЬ TRANSFORMATOR 2.1
+КАК ПРАВИТЬ И ПЕРЕСОБИРАТЬ TRANSFORMATOR 2.2
 ============================================
 
 Что где лежит
-  app.py           — окно, вкладки, окна «Справка» и «Кодеки…»
+  app.py           — окно, вкладки, окна «Справка» и «Кодеки…», платформенные
+                     мелочи (мьютекс/сокет, Проводник/xdg-open, значок)
   core.py          — вся работа с картинками и видео (без окна)
-  codecs_tf.py     — кодеки: таблица «есть/нет», обновление ffmpeg, RAW/EXR и т.п.
+  codecs_tf.py     — кодеки: таблица «есть/нет», обновление ffmpeg (Windows)
   i18n.py          — языки: перевод всех надписей (русский → английский, турецкий),
                      справка на английском и турецком
   logo.py, make_icon.py, icon.ico, icon.png — логотип и значок
-  ffmpeg.exe       — попадает внутрь exe при сборке
-  TransFormator.spec — что класть в exe и что выкидывать
-  tests\           — автоматические проверки
+  ffmpeg.exe       — попадает внутрь exe при сборке (Windows)
+  ffmpeg           — статический ffmpeg для Linux-сборки (скачивает build.sh)
+  TransFormator.spec — что класть в сборку и что выкидывать (обе системы)
+  tests\           — автоматические проверки (9 файлов, работают в Windows и Linux)
   LICENSES\        — лицензии сторонних компонентов
 
+
+WINDOWS
+-------
 Один раз подготовить компьютер
   1. Python 3.14 (64-bit) с python.org, при установке — галочка «Add to PATH».
   2. В этой папке:  python -m pip install -r requirements.txt
+  3. Положить ffmpeg.exe с gyan.dev рядом с build.cmd.
 
 Пересборка
   Двойной клик по build.cmd. Он прогонит тесты, соберёт dist\TransFormator.exe
   и сделает самопроверку готового exe (строка «РЕЗУЛЬТАТ: OK»).
 
-Запуск без сборки (для проверки правок)
-  python app.py
+
+LINUX (Ubuntu 22.04 и новее)
+----------------------------
+Один раз:  sudo apt install python3 python3-venv python3-tk curl xz-utils
+Пересборка:  chmod +x build.sh && ./build.sh
+
+build.sh сам создаст окружение .venv-linux, поставит requirements-linux.txt,
+скачает статический ffmpeg (сверяет SHA-256), прогонит тесты (под xvfb, если
+нет экрана), соберёт TransFormator и архив для GitHub в release/.
+
+Если тесты окна не нужны (сервер без экрана):
+  xvfb-run -a .venv-linux/bin/python tests/test_ui.py
+
+
+ОБЩЕЕ
+-----
+Запуск без сборки (для проверки правок):  python3 app.py
+  (в Windows — python app.py)
 
 Новая надпись в окне
   Писать её как T("Русский текст") и добавить строку перевода в i18n.py
   (словарь _TR: "Русский текст": ("English", "Türkçe")). Тест
   tests\test_i18n.py покажет, если перевод забыт.
+
+Новое место, где поведение Windows и Linux различается
+  Добавлять в app.py рядом с already_copy_running()/open_path() и проверять
+  в tests/test_platform.py.

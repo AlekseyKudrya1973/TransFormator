@@ -694,6 +694,11 @@ def _short_error(exc: BaseException) -> str:
 
 # ------------------------------------------------------------------ видео ---
 
+# В Windows файл называется ffmpeg.exe, в Linux — ffmpeg. Имя нужно и при сборке
+# (что класть внутрь), и при поиске, и тестам.
+FFMPEG_NAME = "ffmpeg.exe" if os.name == "nt" else "ffmpeg"
+
+
 def find_ffmpeg() -> str | None:
     """Найти ffmpeg: скачанный в «Кодеки…», внутри сборки, рядом, в пакете, в PATH."""
     fresh = codecs_tf.active_ffmpeg()                  # прошёл проверку при установке
@@ -708,11 +713,11 @@ def bundled_ffmpeg() -> str | None:
     if getattr(sys, "frozen", False):
         meipass = getattr(sys, "_MEIPASS", None)
         if meipass:
-            exe = Path(meipass) / "ffmpeg.exe"
+            exe = Path(meipass) / FFMPEG_NAME
             return str(exe) if exe.is_file() else None
         return None
     here = Path(__file__).resolve().parent
-    cands += [here / "ffmpeg.exe", here / "bin" / "ffmpeg.exe"]
+    cands += [here / FFMPEG_NAME, here / "bin" / FFMPEG_NAME]
     for c in cands:
         if c.is_file():
             return str(c)
