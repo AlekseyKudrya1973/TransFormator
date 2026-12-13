@@ -101,9 +101,10 @@ say "Собираю TransFormator (PyInstaller)"
 
 # 6. Самотест ---------------------------------------------------------------
 say "Проверяю собранный файл самотестом"
-report="$(mktemp -d)/converter_selftest.txt"
-TMPDIR="$(dirname "$report")" ./dist/TransFormator --selftest >/dev/null 2>&1 \
-    || die "самотест вернул ошибку (см. $TMPDIR/converter_selftest.txt)"
+selftest_dir="$(mktemp -d)"
+report="$selftest_dir/converter_selftest.txt"
+TMPDIR="$selftest_dir" ./dist/TransFormator --selftest >/dev/null 2>&1 \
+    || die "самотест вернул ошибку (см. $report)"
 grep -q "РЕЗУЛЬТАТ: OK" "$report" || { cat "$report"; die "самотест не сказал OK"; }
 head -1 "$report"
 
