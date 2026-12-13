@@ -1,0 +1,31 @@
+
+=== Проверяю Python и tkinter
+python: Python 3.10.12, tkinter есть
+
+=== Создаю окружение .venv-linux
+
+=== Ставлю зависимости
+
+=== Скачиваю статический ffmpeg
+  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+                                 Dload  Upload   Total   Spent    Left  Speed
+  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0 68 39.9M   68 27.3M    0     0  25.1M      0  0:00:01  0:00:01 --:--:-- 25.1M100 39.9M  100 39.9M    0     0  32.2M      0  0:00:01  0:00:01 --:--:-- 32.2M
+.tools/ffmpeg.tar.xz: OK
+ffmpeg: ffmpeg version 7.0.2-static https://johnvansickle.com/ffmpeg/  Copyright (c) 2000-2024 the FFmpeg developers
+
+=== Гоняю тесты
+  test_core:    Итог: ВСЁ ХОРОШО
+  test_ui:      Итог: ВСЁ ХОРОШО
+  test_i18n:    Итог: ВСЁ ХОРОШО
+  test_codecs:  Итог: ВСЁ ХОРОШО
+  test_r1:      Итог: ВСЁ ХОРОШО
+  test_r2:      Итог: ВСЁ ХОРОШО
+  test_r3:      Итог: ВСЁ ХОРОШО
+  test_r4:      Итог: ВСЁ ХОРОШО
+  test_platform:Итог: ВСЁ ХОРОШО
+
+=== Собираю TransFormator (PyInstaller)
+
+=== Проверяю собранный файл самотестом
+
+СБОРКА НЕ УДАЛАСЬ: самотест вернул ошибку (см. /tmp/tmp.skpLPNyZLG/converter_selftest.txt)
