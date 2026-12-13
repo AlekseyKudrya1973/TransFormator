@@ -16,6 +16,10 @@ Pillow, PyMuPDF и HEIC.
 В Linux, если файл не запускается двойным щелчком: `chmod +x TransFormator` и
 запустить из терминала. Системный ffmpeg не нужен — он внутри программы.
 
+Все выпуски: <https://github.com/AlekseyKudrya1973/TransFormator/releases>.
+Файлы к релизу собираются автоматически на GitHub Actions из тега (`v2.2.0` →
+Windows и Linux, с тестами и самотестом) — см. `.github/workflows/release.yml`.
+
 ![Так выглядит в Ubuntu 24.04](docs/linux-window.png)
 
 ## Что умеет

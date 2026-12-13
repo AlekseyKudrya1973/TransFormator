@@ -54,3 +54,24 @@ build.sh сам создаст окружение .venv-linux, поставит 
 Новое место, где поведение Windows и Linux различается
   Добавлять в app.py рядом с already_copy_running()/open_path() и проверять
   в tests/test_platform.py.
+
+
+ВЫПУСК НА GITHUB (автоматически)
+--------------------------------
+1. Поднять VERSION в app.py (например, 2.2.1).
+2. Положить описание выпуска в docs/release-<версия>.md (образец —
+   docs/release-2.2.0.md). Без этого файла сборка релиза остановится.
+3. Закоммитить и отправить:
+       git add -A
+       git commit -m "2.2.1: что изменилось"
+       git push origin main
+4. Поставить тег и отправить его:
+       git tag -a v2.2.1 -m "TransFormator 2.2.1"
+       git push origin v2.2.1
+5. GitHub Actions (.github/workflows/release.yml) сам соберёт Windows и Linux,
+   прогонит тесты и самотест и приложит оба архива + SHA256SUMS.txt к релизу.
+   Смотреть: Actions → Release; результат: Releases.
+   Ручной запуск без тега: Actions → Release → Run workflow.
+
+Локальные сборки (build.cmd / build.sh) по-прежнему нужны для проверки правок
+до отправки — CI ничего не заменяет, он собирает то же самое «с чистого листа».
