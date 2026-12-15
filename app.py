@@ -2,11 +2,11 @@
 """
 TransFormator — конвертер картинок и сборщик видео из картинок.
 
-Вкладка «Изображения»: папка + выбранные файлы  ->  папка с названием формата
-                        рядом с исходной (PDF разбивается по страницам).
-Вкладка «Видео»:        папка + файлы  ->  mp4/mkv/mov/webm/mpg/avi, разрешение,
-                        к/с, одна картинка = один кадр или N секунд.
 Вкладка «Автоконвертер»: бросил файлы — результат рядом с исходными.
+Вкладка «Пакетная конвертация»: папка + выбранные файлы  ->  папка с названием
+                        формата рядом с исходной (PDF разбивается по страницам).
+Вкладка «Конвертация Картинки в Видео»: папка + файлы  ->  mp4/mkv/mov/webm/mpg/avi,
+                        разрешение, к/с, одна картинка = один кадр или N секунд.
 Темы: светлая и тёмная. Справка — кнопка в шапке (там же живой логотип).
 
 Запуск: python app.py      Сборка: build.cmd
@@ -20,11 +20,14 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 import traceback
 from pathlib import Path
 
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
+
+from PIL import Image, ImageDraw, ImageTk
 
 import codecs_tf
 import core
@@ -33,7 +36,7 @@ from i18n import T, key_of
 
 APP_NAME = "TransFormator"
 APP_TITLE = "TransFormator — картинки и видео"
-VERSION = "2.2.0"
+VERSION = "2.3.1"
 # Шрифт интерфейса: в Windows он привычный, в Linux — DejaVu Sans (есть всегда).
 FONT_FAMILY = "Segoe UI" if os.name == "nt" else "DejaVu Sans"
 FONT_MONO = "Consolas" if os.name == "nt" else "DejaVu Sans Mono"
@@ -53,6 +56,31 @@ except Exception:                                      # noqa: BLE001
 MUTEX_NAME = "TransFormator_SingleInstance_2"
 _mutex_handle = None                                   # держим, чтобы не закрылся
 _instance_sock = None                                  # Linux: слушающий сокет
+AUTO_REQUESTS_DIR = Path(tempfile.gettempdir()) / APP_NAME / "auto-requests"
+SHORTCUT_NAME = "TransFormator — Автоконвертер.lnk"
+SHORTCUT_DESCRIPTION = "TransFormator — автоконвертация брошенных файлов"
+SHORTCUT_SCRIPT = r"""$ErrorActionPreference = 'Stop'
+$exe = $env:TF_EXE
+$name = $env:TF_LINK_NAME
+$desktop = $env:TF_DESKTOP
+if (-not $desktop) { $desktop = [Environment]::GetFolderPath('Desktop') }
+$sendto = $env:TF_SENDTO
+if (-not $sendto) { $sendto = Join-Path $env:APPDATA 'Microsoft\Windows\SendTo' }
+New-Item -ItemType Directory -Force -Path $sendto | Out-Null
+$shell = New-Object -ComObject WScript.Shell
+foreach ($folder in @($desktop, $sendto)) {
+    $path = Join-Path $folder $name
+    if (Test-Path -LiteralPath $path) { continue }
+    $lnk = $shell.CreateShortcut($path)
+    $lnk.TargetPath = $exe
+    $lnk.Arguments = '--auto'
+    $lnk.WorkingDirectory = Split-Path $exe -Parent
+    $lnk.IconLocation = "$exe,0"
+    $lnk.Description = $env:TF_DESCRIPTION
+    $lnk.WindowStyle = 1
+    $lnk.Save()
+}
+"""
 
 
 def another_copy_running() -> bool:
@@ -111,6 +139,134 @@ def focus_existing_window() -> None:
             user32.SetForegroundWindow(hwnd)
     except Exception:                                  # noqa: BLE001
         pass
+
+
+def auto_files_from_args(argv: list[str]) -> list[Path]:
+    """Файлы, переданные при запуске (ярлык «Авто» или «Отправить»)."""
+    found: list[Path] = []
+    for arg in argv[1:]:
+        if not arg or arg.startswith("-"):
+            continue
+        try:
+            path = Path(arg)
+            if path.is_file():
+                found.append(path)
+        except OSError:
+            continue
+    return found
+
+
+def send_auto_request(paths: list[Path]) -> None:
+    """Передать файлы уже открытой копии — она обработает их сама.
+
+    Небольшой JSON-файл в общей временной папке: его забирает работающее
+    окно. Так не нужны сокеты и не появляется второе окно программы.
+    """
+    if not paths:
+        return
+    try:
+        AUTO_REQUESTS_DIR.mkdir(parents=True, exist_ok=True)
+        name = f"{os.getpid()}-{time.time_ns()}.json"
+        part = AUTO_REQUESTS_DIR / (name + ".part")
+        part.write_text(json.dumps({"files": [str(p) for p in paths]},
+                                   ensure_ascii=False), encoding="utf-8")
+        os.replace(part, AUTO_REQUESTS_DIR / name)
+    except OSError:
+        pass
+
+
+def create_auto_shortcuts(exe: Path, desktop: Path | None = None,
+                          sendto: Path | None = None) -> bool:
+    """Создать ярлык на рабочем столе и пункт «Отправить» (Windows)."""
+    if os.name != "nt":
+        return False
+    script_name = None
+    try:
+        exe = Path(exe).resolve()
+        fd, script_name = tempfile.mkstemp(prefix="tf_shortcuts_", suffix=".ps1")
+        os.close(fd)
+        script = Path(script_name)
+        script.write_text(SHORTCUT_SCRIPT, encoding="utf-8")
+        env = os.environ.copy()
+        env.update({"TF_EXE": str(exe), "TF_LINK_NAME": SHORTCUT_NAME,
+                    "TF_DESCRIPTION": SHORTCUT_DESCRIPTION})
+        if desktop is not None:
+            env["TF_DESKTOP"] = str(desktop)
+        if sendto is not None:
+            env["TF_SENDTO"] = str(sendto)
+        flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+        result = subprocess.run(
+            ["powershell.exe", "-NoProfile", "-NonInteractive",
+             "-ExecutionPolicy", "Bypass", "-File", str(script)],
+            env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            creationflags=flags, timeout=20, check=False)
+        return result.returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        return False
+    finally:
+        if script_name is not None:
+            try:
+                Path(script_name).unlink(missing_ok=True)
+            except OSError:
+                pass
+
+
+def _known_folder(csidl: int) -> Path | None:
+    """Папка рабочего стола / «Отправить» через Windows API."""
+    if os.name != "nt":
+        return None
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        buf = ctypes.create_unicode_buffer(32768)
+        shell32 = ctypes.WinDLL("shell32", use_last_error=True)
+        shell32.SHGetFolderPathW.argtypes = [
+            wintypes.HWND, ctypes.c_int, wintypes.HANDLE,
+            wintypes.DWORD, wintypes.LPWSTR]
+        shell32.SHGetFolderPathW.restype = ctypes.c_long
+        if shell32.SHGetFolderPathW(None, csidl, None, 0, buf) == 0 and buf.value:
+            return Path(buf.value)
+    except Exception:                                  # noqa: BLE001
+        pass
+    return None
+
+
+def desktop_dir() -> Path | None:
+    return _known_folder(0x0010)                       # CSIDL_DESKTOPDIRECTORY
+
+
+def sendto_dir() -> Path | None:
+    return _known_folder(0x0009)                       # CSIDL_SENDTO
+
+
+def shortcuts_present(desktop: Path | None = None,
+                      sendto: Path | None = None) -> bool:
+    """Оба наших ярлыка на месте?"""
+    desktop = Path(desktop) if desktop is not None else desktop_dir()
+    sendto = Path(sendto) if sendto is not None else sendto_dir()
+    if desktop is None or sendto is None:
+        return False
+    return ((desktop / SHORTCUT_NAME).is_file()
+            and (sendto / SHORTCUT_NAME).is_file())
+
+
+def remove_auto_shortcuts(desktop: Path | None = None,
+                          sendto: Path | None = None) -> bool:
+    """Убрать ярлык с рабочего стола и пункт «Отправить»."""
+    if os.name != "nt":
+        return False
+    desktop = Path(desktop) if desktop is not None else desktop_dir()
+    sendto = Path(sendto) if sendto is not None else sendto_dir()
+    if desktop is None or sendto is None:
+        return False
+    ok = True
+    for path in (desktop / SHORTCUT_NAME, sendto / SHORTCUT_NAME):
+        try:
+            path.unlink(missing_ok=True)
+        except OSError:
+            ok = False
+    return ok
 
 
 def _watch_instance(app: "App") -> None:
@@ -344,27 +500,99 @@ def human_size(num: float) -> str:
 
 # ------------------------------------------------------------- список файлов ---
 
-class Toggle(tk.Label):
-    """Галочка текстом (☑/☐) — одинаково читается в светлой и тёмной теме."""
+class Toggle(tk.Frame):
+    """Переключатель-пилюля, как в KeyFlows: оранжевый — включено."""
 
-    def __init__(self, master, text: str, variable: tk.BooleanVar, command=None, **kw):
+    WIDTH, HEIGHT = 44, 24
+
+    def __init__(self, master, text: str, variable: tk.BooleanVar,
+                 command=None, **kw):
+        bg = kw.pop("bg", None) or "#ffffff"
+        fg = kw.pop("fg", None) or "#221f1c"
+        font = kw.pop("font", (FONT_FAMILY, 9))
         self.var = variable
-        self.caption = text
         self.command = command
-        super().__init__(master, text=self._label(), cursor="hand2", **kw)
-        self.bind("<Button-1>", self._click)
+        self._bg = bg
+        self._fg = fg
+        super().__init__(master, bg=bg, **kw)
+        self.canvas = tk.Canvas(self, width=self.WIDTH, height=self.HEIGHT,
+                                bg=bg, highlightthickness=0, bd=0,
+                                cursor="hand2")
+        self.canvas.pack(side="left")
+        self.label = tk.Label(self, text=text, bg=bg, fg=fg, font=font,
+                              cursor="hand2")
+        self.label.pack(side="left", padx=(8, 0))
+        self._images: dict[tuple, ImageTk.PhotoImage] = {}
+        for widget in (self, self.canvas, self.label):
+            widget.bind("<Button-1>", self._click)
+        self.var.trace_add("write", lambda *_: self._draw())
+        self._draw()
 
-    def _label(self) -> str:
-        return ("☑ " if self.var.get() else "☐ ") + self.caption
+    def bind(self, sequence=None, func=None, add=None):
+        """Подсказка, повешенная на Toggle, работает и на его частях."""
+        result = super().bind(sequence, func, add)
+        if (sequence in ("<Enter>", "<Leave>")
+                and hasattr(self, "canvas") and func is not None):
+            self.canvas.bind(sequence, func, add)
+            self.label.bind(sequence, func, add)
+        return result
 
     def _click(self, _event=None) -> None:
         self.var.set(not self.var.get())
-        self.configure(text=self._label())
         if self.command:
             self.command()
 
+    def configure(self, cnf=None, **kw):
+        bg = kw.pop("bg", None)
+        fg = kw.pop("fg", None)
+        font = kw.pop("font", None)
+        if bg is not None:
+            self._bg = bg
+            super().configure(bg=bg)
+            self.canvas.configure(bg=bg)
+            self.label.configure(bg=bg)
+        if fg is not None:
+            self._fg = fg
+            self.label.configure(fg=fg)
+        if font is not None:
+            self.label.configure(font=font)
+        if cnf is not None or kw:
+            super().configure(cnf, **kw)
+        if bg is not None or fg is not None:
+            self._draw()
+
+    config = configure
+
     def refresh(self) -> None:
-        self.configure(text=self._label())
+        self._draw()
+
+    def _draw(self) -> None:
+        on = bool(self.var.get())
+        pal = getattr(self.winfo_toplevel(), "pal", {})
+        accent = pal.get("accent", "#e8802a")
+        border = pal.get("border", "#ded9d3")
+        key = (on, accent, border)
+        image = self._images.get(key)
+        if image is None:
+            image = self._render(on, accent, border)
+            self._images[key] = image
+        self.canvas.delete("all")
+        self.canvas.create_image(0, 0, anchor="nw", image=image)
+
+    @classmethod
+    def _render(cls, on: bool, accent: str, border: str) -> ImageTk.PhotoImage:
+        scale = 4
+        width, height = cls.WIDTH, cls.HEIGHT
+        track = accent if on else border
+        img = Image.new("RGBA", (width * scale, height * scale), (0, 0, 0, 0))
+        draw = ImageDraw.Draw(img)
+        draw.rounded_rectangle([0, 0, width * scale - 1, height * scale - 1],
+                               radius=(height // 2) * scale, fill=track)
+        knob = 18
+        x = (width - 4 - knob) if on else 4
+        draw.ellipse([x * scale, 4 * scale, (x + knob) * scale,
+                      (knob + 4) * scale], fill="#ffffff")
+        return ImageTk.PhotoImage(img.resize((width, height), Image.LANCZOS))
 
 class ToolTip:
     """Всплывающая подсказка при наведении мыши.
@@ -968,11 +1196,19 @@ class ImagesTab(BaseTab):
         self.tgl_meta = Toggle(row2, T(META_TEXT), self.var_meta, bg=pal["card"],
                                fg=pal["text"], font=(FONT_FAMILY, 9))
         self.tgl_meta.pack(side="left")
+        self.var_over = tk.BooleanVar(value=False)
+        row3 = ttk.Frame(parent, style="Card.TFrame")
+        row3.pack(fill="x", padx=14, pady=(0, 12))
+        self.tgl_over = Toggle(row3, T("Переписывать файл?"), self.var_over,
+                               bg=pal["card"], fg=pal["text"],
+                               font=(FONT_FAMILY, 9))
+        self.tgl_over.pack(side="left")
 
     def apply_theme(self) -> None:
         super().apply_theme()
         pal = self.app.pal
         self.tgl_meta.configure(bg=pal["card"], fg=pal["text"])
+        self.tgl_over.configure(bg=pal["card"], fg=pal["text"])
 
     def _q_text(self) -> None:
         self.lbl_q_val.configure(text=str(self.var_q.get()))
@@ -987,37 +1223,25 @@ class ImagesTab(BaseTab):
         return T("Конвертация в {fmt}", fmt=self.var_fmt.get())
 
     def prepare(self, files, opts) -> bool:
-        """Если папка формата уже есть — спросить: перезаписать или новую."""
+        """Папка результата: переключатель решает — перезаписать или (1)."""
         src = Path(self.files.folder) if self.files.folder else Path(files[0]).parent
         folder = core.plan_dir(src, opts["target"])
         if core.holds_sources(folder, files) or core._same_dir(folder, src):
             # исходная папка сама называется как формат: писать «рядом» = в неё же
-            new = core.unique_dir(src.parent, opts["target"])
-            opts["out_dir"] = str(new)
-            opts["note"] = T("Исходная папка уже называется «{name}» — чтобы не затереть исходники, результат пишется в «{new}».", name=folder.name, new=new.name)
-            return True
+            messagebox.showwarning(
+                APP_NAME,
+                T("Вы пытаетесь перезаписать исходный файл — выберите другой формат"))
+            return False
         if not folder.is_dir():
             opts["out_dir"] = str(folder)
+            opts["overwrite"] = False
             return True
-        try:
-            count = len(list(folder.iterdir()))
-        except OSError:
-            count = 0
-        kind = self.app.ask_overwrite(
-            T("Папка уже существует"),
-            T("Папка «{name}» уже есть (файлов: {count}).", name=folder.name, count=count),
-            str(folder),
-            T("Новая папка «{name}»", name=f"{folder.name}_2"),
-            allow_clear=True)
-        if kind is None:
-            return False
-        if kind.startswith("overwrite"):
+        if self.var_over.get():
             opts["out_dir"] = str(folder)
             opts["overwrite"] = True
-            if kind == "overwrite_clear":
-                opts["clear"] = True
         else:
             opts["out_dir"] = str(core.unique_dir(src.parent, opts["target"]))
+            opts["overwrite"] = False
         return True
 
     def collect_options(self) -> dict:
@@ -1095,6 +1319,17 @@ class VideoTab(BaseTab):
         self.cmb_hold = ttk.Combobox(row2, textvariable=self.var_hold, width=7,
                                      state="readonly", values=shown(core.HOLD_CHOICES))
         self.cmb_hold.pack(side="left", padx=(8, 0))
+        self.var_over = tk.BooleanVar(value=False)
+        row3 = ttk.Frame(parent, style="Card.TFrame")
+        row3.pack(fill="x", padx=14, pady=(0, 12))
+        self.tgl_over = Toggle(row3, T("Переписывать файл?"), self.var_over,
+                               bg=self.app.pal["card"], fg=self.app.pal["text"],
+                               font=(FONT_FAMILY, 9))
+        self.tgl_over.pack(side="left")
+
+    def apply_theme(self) -> None:
+        super().apply_theme()
+        self.tgl_over.configure(bg=self.app.pal["card"], fg=self.app.pal["text"])
 
     def describe(self) -> str:
         hold = self.var_hold.get()
@@ -1115,30 +1350,30 @@ class VideoTab(BaseTab):
         }
 
     def prepare(self, files, opts) -> bool:
-        """Если видеофайл уже есть — спросить: перезаписать или новое имя."""
+        """Видео с тем же именем: переключатель — перезаписать или (1)."""
         src = Path(self.files.folder) if self.files.folder else Path(files[0]).parent
         folder = core.plan_dir(src, opts["fmt"])
         name = src.name or "video"
         target = folder / f"{name}.{opts['fmt']}"
+        if core._key(target) in {core._key(Path(f)) for f in files}:
+            messagebox.showwarning(
+                APP_NAME,
+                T("Вы пытаетесь перезаписать исходный файл — выберите другой формат"))
+            return False
         if not target.exists():
             opts["out_path"] = str(target)             # папка есть — пишем в неё
+            opts["overwrite"] = False
             return True
-        kind = self.app.ask_overwrite(
-            T("Видео уже существует"),
-            T("Файл «{name}» уже есть.", name=target.name),
-            str(target),
-            T("Новое имя «{name}»", name=f"{name}_2.{opts['fmt']}"))
-        if kind is None:
-            return False
-        if kind == "overwrite":
+        if self.var_over.get():
             opts["out_path"] = str(target)
             opts["overwrite"] = True
             return True
         folder.mkdir(parents=True, exist_ok=True)
-        n = 2
-        while (folder / f"{name}_{n}.{opts['fmt']}").exists():
+        n = 1
+        while (folder / f"{name} ({n}).{opts['fmt']}").exists():
             n += 1
-        opts["out_path"] = str(folder / f"{name}_{n}.{opts['fmt']}")
+        opts["out_path"] = str(folder / f"{name} ({n}).{opts['fmt']}")
+        opts["overwrite"] = False
         return True
 
     def run_job(self, files, opts, progress, stop) -> core.Report:
@@ -1170,7 +1405,7 @@ TransFormator переводит картинки из одного формат
 «Кодеки…», и только по нажатию.
 
 
-ВКЛАДКА «ИЗОБРАЖЕНИЯ» — картинка в другой формат
+ВКЛАДКА «ПАКЕТНАЯ КОНВЕРТАЦИЯ» — картинка в другой формат
 
 1. «Обзор…» — выберите папку с исходными файлами. Все файлы в ней сразу
    отмечены галочками (☑).
@@ -1189,7 +1424,10 @@ TransFormator переводит картинки из одного формат
 6. «сохранять данные съёмки» — перенести дату, камеру и прочее из снимка.
    Координаты GPS вырезаются всегда. Поворот фото с телефона и цветовой
    профиль (например, iPhone) сохраняются в любом случае.
-7. «Конвертировать».
+7. «Переписывать файл?» — включён: писать в существующую папку формата,
+   заменяя файлы с теми же именами; выключен: создать рядом новую папку
+   «jpg (1)».
+8. «Конвертировать».
 
 Анимированный GIF и многостраничный TIFF: каждый кадр — отдельным файлом,
 снимок_кадр01.png, снимок_кадр02.png…
@@ -1203,9 +1441,11 @@ ECW, JLS, JXL и RAW (снимки с фотоаппарата) программ
     было:   C:\\Фото\\Снимки
     стало:  C:\\Фото\\jpg        (рядом с исходной папкой)
 
-Если папка jpg уже существует, программа спросит, что делать (см. ниже).
-Если исходная папка САМА называется jpg, программа не будет писать в неё
-и ничего в ней не удалит: результат сразу ляжет в новую папку jpg_2.
+Если папка jpg уже существует, всё решает переключатель «Переписывать файл?».
+Если исходная папка САМА называется jpg, программа покажет «Вы пытаетесь
+перезаписать исходный файл — выберите другой формат» и ничего не тронет.
+Если у двух исходных файлов получится одинаковое имя, второй станет
+«имя (1).jpg», третий — «имя (2).jpg» и так далее.
 
 PDF — это документ, а не картинка. Каждая его страница сохраняется
 отдельным файлом: Скан_стр01.jpg, Скан_стр02.jpg…
@@ -1213,7 +1453,7 @@ PDF — это документ, а не картинка. Каждая его �
 на белый фон — иначе формат её не поддерживает.
 
 
-ВКЛАДКА «ВИДЕО» — картинки в видеопоследовательность
+ВКЛАДКА «КОНВЕРТАЦИЯ КАРТИНКИ В ВИДЕО» — картинки в видеопоследовательность
 
 1. «Обзор…» — папка с картинками, галочки так же.
 2. «Формат»: mp4 (играет везде), mkv (то же в другом контейнере),
@@ -1235,7 +1475,12 @@ PDF — это документ, а не картинка. Каждая его �
      • «Растянуть по размеру» — без сохранения пропорций.
 7. «Картинка держится» — «1 кадр» (покадровая анимация) или 0.5–10 секунд
    на каждую картинку (слайд-шоу).
-8. «Конвертировать».
+8. «Переписывать файл?» — включён: заменить существующее видео; выключен:
+   рядом появится «Кадры (1).mp4», «Кадры (2).mp4»…
+9. «Конвертировать».
+
+Если видео с таким именем уже есть, всё решает переключатель «Переписывать
+файл?».
 
 ОДНА КАРТИНКА = ОДИН КАДР (если «Картинка держится: 1 кадр»).
     100 картинок при 25 к/с — 4 секунды видео,
@@ -1260,15 +1505,24 @@ PDF — это документ, а не картинка. Каждая его �
      C:\\Фото\\снимок.heic  →  C:\\Фото\\снимок.jpg
 4. PDF можно бросать: каждая страница станет отдельным файлом рядом:
      C:\\Фото\\скан.pdf  →  C:\\Фото\\скан_стр01.jpg, скан_стр02.jpg …
-5. Имя занято — программа не затрёт файл, а сделает снимок_2.jpg.
-   Галочка «перезаписывать существующие» разрешает заменять, но исходные
-   файлы не затираются никогда: ни сам файл (jpg → jpg даст снимок_2.jpg),
-   ни другие файлы, брошенные вместе с ним (бросили снимок.png и снимок.jpg —
-   оригинал снимок.jpg останется, результат будет снимок_2.jpg).
-   «Размер» и «сохранять данные съёмки» — как на вкладке «Изображения».
-6. Галочка «окно поверх остальных» держит окно программы над другими —
+5. Переключатель «Переписывать файл?»: включён — готовый файл с тем же именем
+   заменяется; выключен — рядом появится снимок (1).jpg, снимок (2).jpg…
+   Исходные файлы не затираются никогда: если результат совпал бы с исходным
+   файлом (например, jpg → jpg), программа покажет «Вы пытаетесь перезаписать
+   исходный файл — выберите другой формат» и ничего не заменит.
+«Размер» и «сохранять данные съёмки» — как на вкладке «Пакетная конвертация».
+6. Переключатель «окно поверх остальных» держит окно программы над другими —
    удобно, когда таскаете файлы из Проводника (только Windows).
-7. Папку бросать не нужно: для папок есть вкладка «Изображения».
+7. Папку бросать не нужно: для папок есть вкладка «Пакетная конвертация».
+8. Если бросить файлы на ярлык «TransFormator — Автоконвертер» на рабочем
+   столе или выбрать его в «Отправить», программа запустится, сконвертирует
+   файлы в сохранённый формат и закроется. При запуске ярлыком окно не
+   показывается; если конвертация не удалась, окно откроется с журналом.
+   Если TransFormator уже открыт, его окно не поднимается и не закрывается:
+   файлы обрабатываются в фоне.
+9. На Windows на вкладке «Автоконвертер» есть переключатель «ярлык на рабочем
+   столе и в «Отправить»». Включили — программа создаёт ярлык и пункт меню;
+   выключили — убирает их. Если ярлыки уже есть, переключатель включён.
 
 Одна программа — одно окно: второй запуск не открывает вторую копию,
 а поднимает уже открытую.
@@ -1276,17 +1530,14 @@ PDF — это документ, а не картинка. Каждая его �
 ОБЩЕЕ ДЛЯ ВСЕХ ВКЛАДОК
 
 • «Отмена» останавливает работу; уже сделанные файлы остаются.
-• Если папка формата (или видеофайл) уже есть, программа спросит:
-  «Перезаписать» — писать в неё, заменяя файлы с теми же именами;
-  галочка «очистить папку перед записью» — сначала удалить из неё старые
-  картинки (другие файлы — документы, заметки — не трогаются);
-  «Новая папка jpg_2» / «Новое имя» — рядом, ничего не трогая;
-  «Отмена» — ничего не делать. «Запомнить выбор» убирает вопрос.
+• Если папка формата (или видеофайл) уже есть, всё решает переключатель
+  «Переписывать файл?»: включён — заменить готовое; выключен — рядом
+  появится «(1)», «(2)»… В пакетной новой папке тоже будет «(1)».
 • Внизу — журнал: что сделано, что пропущено и почему.
 • «Открыть папку» открывает папку с результатом: в Проводнике (Windows)
   или в файловом менеджере (Linux).
 • Форматы, папки, к/с и битрейт запоминаются до следующего запуска.
-• Тема (светлая / тёмная) — галочка в правом верхнем углу. Выбор тоже
+• Тема (светлая / тёмная) — переключатель в правом верхнем углу. Выбор тоже
   запоминается.
 • Активная вкладка — оранжевая и крупнее, неактивная — серая.
 • Логотип в шапке этой справки показывает три символа по кругу:
@@ -1316,6 +1567,30 @@ PDF — это документ, а не картинка. Каждая его �
   появится в папке временных файлов.
 
 
+ЧТО НОВОГО В 2.3.1
+
+• Автоконвертация с ярлыка на рабочем столе и из меню «Отправить»:
+  файлы конвертируются в сохранённый формат; при запуске ярлыком окно
+  не показывается, а при ошибке открывается с журналом.
+• На вкладке «Автоконвертер» (Windows) — переключатель «ярлык на рабочем
+  столе и в «Отправить»»: включение создаёт ярлык и пункт меню, выключение
+  убирает их.
+• На вкладке «Автоконвертер» — переключатель «Переписывать файл?»: включённый
+  заменяет готовый файл, выключенный создаёт рядом «(1)», «(2)»…;
+  подпись «имя занято» убрана.
+• Исходники защищены: при попытке перезаписать исходный файл программа
+  показывает всплывающее сообщение «Вы пытаетесь перезаписать исходный
+  файл — выберите другой формат» и не заменяет его; «(1)», «(2)» работает
+  также в видео и пакетной конвертации.
+• Переключатель «Переписывать файл?» добавлен также в видео и пакетную
+  конвертацию; вместо вопросов при совпадении имени он сам выбирает
+  «перезаписать» или «(1)».
+• Если программа уже открыта, её окно не поднимается и не закрывается:
+  файлы обрабатываются в фоне.
+• Порядок вкладок: «Автоконвертер» → «Пакетная конвертация» →
+  «Конвертация Картинки в Видео».
+
+
 ЧТО НОВОГО В 2.2
 
 • Программа работает не только в Windows, но и в Linux (Ubuntu 22.04 и новее):
@@ -1323,7 +1598,7 @@ PDF — это документ, а не картинка. Каждая его �
   буфера (Ctrl+V) работают и там, «открыть папку» — через файловый менеджер.
 • Обновление ffmpeg по кнопке — только в Windows (в Linux обновляют саму
   программу). Остальные кодеки, HEIC, PDF и редкие форматы — одинаково.
-• В Linux нет галочки «окно поверх остальных»: Tk там этого не умеет.
+• В Linux нет переключателя «окно поверх остальных»: Tk там этого не умеет.
 
 
 ЧТО НОВОГО В 2.1
@@ -1347,7 +1622,13 @@ PDF — это документ, а не картинка. Каждая его �
 Программирование — AI DeepSeek (агент lead).
 Исправления по аудиту — Claude (Anthropic).
 
-Версия %VERSION% · 13.12.2026
+Версия %VERSION% · 15.12.2026
+
+
+БЛАГОДАРНОСТЬ
+
+Если вам понравилась программа и вы хотите отблагодарить автора,
+то вы можете это сделать через QR на Boosty или Сбер.
 """.replace("%VERSION%", VERSION)
 
 
@@ -1595,6 +1876,8 @@ class HelpWindow(tk.Toplevel):
         sb.pack(side="right", fill="y")
         self.text.pack(side="left", fill="both", expand=True)
         self.text.insert("1.0", help_text())
+        self._qr_images: list[ImageTk.PhotoImage] = []
+        self._insert_qr()
         self.text.tag_configure("h", font=(FONT_FAMILY, 10, "bold"),
                                 foreground=pal["accent"], spacing1=10, spacing3=2)
         self.text.tag_configure("k", font=(FONT_MONO, 9), background=pal["card2"])
@@ -1614,6 +1897,27 @@ class HelpWindow(tk.Toplevel):
         self.bind("<Escape>", lambda _e: self.close())
 
     # --- анимация ------------------------------------------------------------
+    def _insert_qr(self) -> None:
+        base = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
+        self.text.insert("end", "\n")
+        for idx, (label, filename) in enumerate((
+                ("Boosty", "qr_boosty.png"), (T("Сбер"), "qr_sber.png"))):
+            path = base / filename
+            if not path.exists():
+                continue
+            try:
+                im = Image.open(path).convert("RGBA")
+                im.thumbnail((150, 150), Image.LANCZOS)
+                photo = ImageTk.PhotoImage(im)
+            except Exception:                          # noqa: BLE001
+                continue
+            self._qr_images.append(photo)
+            if idx:
+                self.text.insert("end", "        ")
+            self.text.insert("end", f"{label}: ")
+            self.text.image_create("end", image=photo)
+        self.text.insert("end", "\n")
+
     def _photos(self) -> list:
         if HelpWindow._frames_cache:
             return HelpWindow._frames_cache
@@ -1689,6 +1993,8 @@ class AutoTab(ttk.Frame):
         self.busy = False
         self.last_dir: Path | None = None
         self._flush_job = None
+        self._batch_errors = 0
+        self._source_warned = False
         self._build()
         self.apply_theme()
         self._sync_quality()
@@ -1731,7 +2037,7 @@ class AutoTab(ttk.Frame):
         row2 = ttk.Frame(opts, style="Card.TFrame")
         row2.pack(fill="x", padx=14, pady=(0, 12))
         self.var_over = tk.BooleanVar(value=False)
-        self.tgl_over = Toggle(row2, T("перезаписывать существующие"), self.var_over,
+        self.tgl_over = Toggle(row2, T("Переписывать файл?"), self.var_over,
                                bg=pal["card"], fg=pal["text"],
                                font=(FONT_FAMILY, 9))
         self.tgl_over.pack(side="left")
@@ -1745,8 +2051,15 @@ class AutoTab(ttk.Frame):
         self.tgl_meta = Toggle(row2, T(META_TEXT), self.var_meta, bg=pal["card"],
                                fg=pal["text"], font=(FONT_FAMILY, 9))
         self.tgl_meta.pack(side="left")
-        ttk.Label(row2, text=T("имя занято → снимок_2.jpg"),
-                  style="CardMuted.TLabel").pack(side="right")
+        self.var_shortcuts = tk.BooleanVar(value=False)
+        if os.name == "nt":
+            row3 = ttk.Frame(opts, style="Card.TFrame")
+            row3.pack(fill="x", padx=14, pady=(0, 12))
+            self.tgl_shortcuts = Toggle(
+                row3, T("ярлык на рабочем столе и в «Отправить»"),
+                self.var_shortcuts, command=self._on_shortcuts,
+                bg=pal["card"], fg=pal["text"], font=(FONT_FAMILY, 9))
+            self.tgl_shortcuts.pack(side="left")
 
         self.zone = tk.Frame(self, bg=pal["card2"], highlightthickness=2,
                              highlightbackground=pal["accent"])
@@ -1812,6 +2125,14 @@ class AutoTab(ttk.Frame):
             pass
         self.app.autosave()
 
+    def _on_shortcuts(self) -> None:
+        enabled = bool(self.var_shortcuts.get())
+        if not self.app.set_auto_shortcuts(enabled):
+            self.var_shortcuts.set(not enabled)
+            self.tgl_shortcuts.refresh()
+            return
+        self.app.autosave()
+
     def _retag_log(self) -> None:
         pal = self.app.pal
         self.log.tag_configure("ok", foreground=pal["accent"],
@@ -1857,7 +2178,7 @@ class AutoTab(ttk.Frame):
             return
         self.paste()
 
-    def add_paths(self, paths) -> None:
+    def add_paths(self, paths, wait: bool = False) -> None:
         files: list[Path] = []
         folders: list[Path] = []
         busy = self.winfo_toplevel().job_running(exclude=self)
@@ -1871,16 +2192,16 @@ class AutoTab(ttk.Frame):
                     folders.append(p)
                 elif p.is_file():
                     files.append(p)
-            if not busy:
-                self._guard.keys.update(core._key(p) for p in files)
         if folders:
-            self.write_log(T("Папку не бросаем — для папок вкладка «Изображения»: {names}",
+            self.write_log(T("Папку не бросаем — для папок вкладка «Пакетная конвертация»: {names}",
                              names=", ".join(f.name for f in folders[:3])), "dim")
         if not files:
             return
-        if busy:
+        if busy and not wait:
             self.write_log(T("Сейчас идёт другая работа — бросьте файлы после её окончания."), "err")
             return
+        with self._guard.lock:
+            self._guard.keys.update(core._key(p) for p in files)
         self.pending.extend(files)
         if self._flush_job is not None:
             try:
@@ -1929,6 +2250,10 @@ class AutoTab(ttk.Frame):
         batch = list(dict.fromkeys(self.pending))      # без повторов, порядок тот же
         self.pending.clear()
         self.busy = True
+        self._batch_errors = 0
+        self._source_warned = False
+        with self._guard.lock:
+            self._guard.keys.update(core._key(p) for p in batch)
         self.lbl_status.configure(text=f"0 / {len(batch)}")
         opts = {"target": self.var_fmt.get(),
                 "quality": int(self.var_q.get()),
@@ -1947,7 +2272,8 @@ class AutoTab(ttk.Frame):
                                         overwrite=opts["overwrite"],
                                         keep_meta=opts["keep_meta"],
                                         max_side=opts["max_side"],
-                                        protect=self._guard)
+                                        protect=self._guard, brackets=True,
+                                        forbid_source_overwrite=True)
                 self.queue.put(("ok", idx, total, path, made))
             except Exception as exc:                   # noqa: BLE001
                 self.queue.put(("err", idx, total, path, core._short_error(exc)))
@@ -1974,13 +2300,19 @@ class AutoTab(ttk.Frame):
                     self.btn_open.configure(state="normal")
                 elif kind == "err":
                     _, idx, total, path, why = msg
+                    self._batch_errors += 1
                     self.write_log(T("ОШИБКА {name}: {why}", name=path.name, why=why), "err")
+                    if (why == T("Вы пытаетесь перезаписать исходный файл — выберите другой формат")
+                            and not self._source_warned):
+                        self._source_warned = True
+                        messagebox.showwarning(APP_NAME, why)
                     self.lbl_status.configure(text=f"{idx} / {total}")
                 elif kind == "done":
                     self.busy = False
                     if not self.pending:
                         self._guard = core._LiveGuard()
                         self._zone_default()
+                        self.app._auto_tab_finished(self._batch_errors == 0)
         except queue.Empty:
             pass
         except tk.TclError:
@@ -1992,12 +2324,18 @@ class AutoTab(ttk.Frame):
 
 
 class App(_TkBase):
-    def __init__(self):
+    def __init__(self, background: bool = False):
         super().__init__()
+        self._background = bool(background)
+        if self._background:
+            self.withdraw()                             # запуск ярлыком — без окна
         self.settings = load_settings()
         # язык: сохранённый, иначе — язык Windows (ru / tr / остальное — en)
         i18n.set_lang(self.settings.get("lang") or i18n.system_lang())
         self.restart = False                           # True — пересоздать окно (смена языка)
+        self._auto_close = False                       # запущено ярлыком — закрыться после работы
+        self._auto_request_active = False              # файлы пришли от второй копии
+        self._instance_started = time.time()
         self.theme = "dark" if self.settings.get("theme") == "dark" else "light"
         self.help_win: HelpWindow | None = None
         self.codecs_win: CodecsWindow | None = None
@@ -2062,9 +2400,9 @@ class App(_TkBase):
         self.tab_img = ImagesTab(self.nb, self)
         self.tab_vid = VideoTab(self.nb, self)
         self.auto_tab = AutoTab(self.nb, self)
-        self.nb.add(self.tab_img, text="   " + T("Изображения") + "   ")
-        self.nb.add(self.tab_vid, text="   " + T("Видео") + "   ")
         self.nb.add(self.auto_tab, text="   " + T("Автоконвертер") + "   ")
+        self.nb.add(self.tab_img, text="   " + T("Пакетная конвертация") + "   ")
+        self.nb.add(self.tab_vid, text="   " + T("Конвертация Картинки в Видео") + "   ")
         self._make_tips()
 
         foot = ttk.Frame(self, style="Bg.TFrame")
@@ -2074,6 +2412,7 @@ class App(_TkBase):
 
         self._restore()
         self.protocol("WM_DELETE_WINDOW", self._on_close)
+        self.after(350, self._poll_auto_requests)
 
     # --- всплывающие подсказки ----------------------------------------------
     def tip(self, widget, text: str) -> None:
@@ -2115,6 +2454,9 @@ class App(_TkBase):
         meta_tip = T("Перенести дату съёмки, камеру и прочие данные снимка. Координаты GPS вырезаются всегда. Поворот и цвета сохраняются в любом случае")
         self.tip(self.tab_img.cmb_size, size_tip)
         self.tip(self.tab_img.tgl_meta, meta_tip)
+        over_tip = T("Включить — заменять существующие файлы; выключить — рядом появится «(1)», «(2)»…")
+        self.tip(self.tab_img.tgl_over, over_tip)
+        self.tip(self.tab_vid.tgl_over, over_tip)
         self.tip(self.tab_vid.cmb_hold, T("Сколько держится каждая картинка: «1 кадр» — как раньше (покадровая анимация), 2 с — слайд-шоу"))
 
         self.tip(self.tab_vid.cmb_fmt, T("Формат видео: mp4 играет везде, mkv — то же в другом контейнере, webm — для браузера, mpg — для старых плееров"))
@@ -2126,10 +2468,14 @@ class App(_TkBase):
         auto = self.auto_tab
         self.tip(auto.cmb_fmt, T("В какой формат конвертировать брошенные файлы"))
         self.tip(auto.scale_q, T("Качество для форматов со сжатием: jpg, webp, avif, heic, jp2, tiff"))
-        self.tip(auto.tgl_over, T("Заменять файл, если имя совпало. Без галочки получится снимок_2.jpg"))
+        self.tip(auto.tgl_over,
+                 T("Включить — заменять существующий файл; выключить — рядом появится «(1)», «(2)»…"))
         self.tip(auto.tgl_top, T("Держать окно поверх остальных — удобно, когда таскаете файлы из Проводника"))
         self.tip(auto.cmb_size, size_tip)
         self.tip(auto.tgl_meta, meta_tip)
+        if hasattr(auto, "tgl_shortcuts"):
+            self.tip(auto.tgl_shortcuts,
+                     T("Включить — создать ярлык и пункт «Отправить», выключить — убрать"))
         self.tip(auto.zone, T("Перетащите картинки или PDF. Результат появится рядом с исходным файлом"))
         self.tip(auto.btn_choose, T("Выбрать файлы в диалоге — если перетаскивать неудобно"))
         self.tip(auto.btn_paste, T("Вставить файлы, скопированные в Проводнике (Ctrl+C, затем Ctrl+V)"))
@@ -2453,6 +2799,10 @@ class App(_TkBase):
             self.tab_img.var_size.set(T(s["size_img"]))
         self.tab_img.var_meta.set(bool(s.get("meta_img", True)))
         self.tab_img.tgl_meta.refresh()
+        self.tab_img.var_over.set(bool(s.get("img_over", False)))
+        self.tab_img.tgl_over.refresh()
+        self.tab_vid.var_over.set(bool(s.get("vid_over", False)))
+        self.tab_vid.tgl_over.refresh()
         self.tab_img._sync_quality()
         self.refresh_recent()
         # «Автоконвертер»
@@ -2474,6 +2824,9 @@ class App(_TkBase):
             except tk.TclError:
                 pass
         self.auto_tab._sync_quality()
+        self.auto_tab.var_shortcuts.set(shortcuts_present())
+        if hasattr(self.auto_tab, "tgl_shortcuts"):
+            self.auto_tab.tgl_shortcuts.refresh()
         # где в прошлый раз лежал результат — кнопка и подпись работают сразу
         for key, tab in (("last_out_img", self.tab_img),
                          ("last_out_vid", self.tab_vid)):
@@ -2482,6 +2835,88 @@ class App(_TkBase):
                 tab.last_out = Path(path)
                 tab.btn_open.configure(state="normal")
                 tab.lbl_last.configure(text=T("прошлый результат: {path}", path=path))
+
+    def start_auto(self, files: list[Path]) -> None:
+        """Запуск ярлыком: вкладка «Автоконвертер», файлы, закрытие после работы."""
+        if not files:
+            return
+        self._auto_close = True
+        self.nb.select(self.auto_tab)
+        paths = [str(p) for p in files]
+        self.after(250, lambda: self.auto_tab.add_paths(paths, wait=True))
+
+    def set_auto_shortcuts(self, enabled: bool) -> bool:
+        """Включить/выключить ярлык на рабочем столе и пункт «Отправить»."""
+        if os.name != "nt":
+            return False
+        if enabled:
+            if getattr(sys, "frozen", False):
+                exe = Path(sys.executable)
+            else:
+                exe = Path(__file__).with_name("TransFormator.exe")
+            if not exe.is_file():
+                messagebox.showwarning(
+                    APP_NAME, T("Ярлыки можно создать только из собранной программы."))
+                return False
+            ok = create_auto_shortcuts(exe, desktop_dir(), sendto_dir())
+            ok = ok and shortcuts_present()
+        else:
+            ok = remove_auto_shortcuts()
+        if not ok:
+            messagebox.showwarning(APP_NAME, T("Не удалось изменить ярлыки."))
+        return ok
+
+    def _auto_tab_finished(self, ok: bool = True) -> None:
+        """Автоконвертер закончил пачку — закрыть окно, если его открыл ярлык."""
+        request = self._auto_request_active
+        self._auto_request_active = False
+        if not ok:
+            self._auto_close = False                 # ошибка — оставить окно с журналом
+            if self._background or request:
+                self._background = False
+                try:
+                    self.deiconify()
+                    self.lift()
+                    self.focus_force()
+                except tk.TclError:
+                    pass
+            return
+        if not self._auto_close:
+            return
+        if self.job_running(exclude=self.auto_tab):
+            return
+        self._auto_close = False
+        self.after(250, self._on_close)
+
+    def _poll_auto_requests(self) -> None:
+        """Забрать файлы, которые вторая копия оставила для открытого окна."""
+        try:
+            received: list[Path] = []
+            if AUTO_REQUESTS_DIR.is_dir():
+                requests = sorted(AUTO_REQUESTS_DIR.glob("*.json"),
+                                  key=lambda p: p.stat().st_mtime)
+                for request in requests:
+                    try:
+                        # старые запросы (например, после падения) не трогаем
+                        if request.stat().st_mtime < self._instance_started - 10:
+                            continue
+                        data = json.loads(request.read_text(encoding="utf-8"))
+                        for item in data.get("files", []):
+                            path = Path(item)
+                            if path.is_file():
+                                received.append(path)
+                        request.unlink(missing_ok=True)
+                    except (OSError, ValueError):
+                        continue
+            if received:
+                self._auto_request_active = True
+                self.auto_tab.add_paths(received, wait=True)
+        except (OSError, tk.TclError):
+            pass
+        try:
+            self.after(300, self._poll_auto_requests)
+        except tk.TclError:
+            pass
 
     def _collect(self) -> dict:
         return {
@@ -2508,6 +2943,8 @@ class App(_TkBase):
             "auto_quality": int(self.auto_tab.var_q.get()),
             "auto_over": bool(self.auto_tab.var_over.get()),
             "topmost": bool(self.auto_tab.var_top.get()),
+            "img_over": bool(self.tab_img.var_over.get()),
+            "vid_over": bool(self.tab_vid.var_over.get()),
             "hold": key_of(self.tab_vid.var_hold.get(), core.HOLD_CHOICES),
             "size_img": key_of(self.tab_img.var_size.get(), core.SIZE_CHOICES),
             "meta_img": bool(self.tab_img.var_meta.get()),
@@ -2635,7 +3072,7 @@ def _selftest() -> int:
         before = (same / "a.jpg").read_bytes()
         r6 = core.convert_images([same / "a.jpg"], "jpg", out_dir=same,
                                  overwrite=True, clear=True, source_dir=same)
-        ok6 = (same / "a.jpg").read_bytes() == before and r6.out_dir.name == "jpg_2"
+        ok6 = (same / "a.jpg").read_bytes() == before and r6.out_dir.name == "jpg (1)"
         lines.append(f"защита исходной папки: {'ok' if ok6 else 'НЕТ'}")
         ok = ok and ok6
 
@@ -2700,21 +3137,27 @@ def _selftest() -> int:
 def main() -> None:
     if "--selftest" in sys.argv:
         sys.exit(_selftest())
+    auto_files = auto_files_from_args(sys.argv)
     if another_copy_running():                        # одна копия программы
+        if auto_files:
+            send_auto_request(auto_files)             # открытая копия сама обработает
+            return                                    # не поднимаем окно — работаем в фоне
         focus_existing_window()
         return
     first, tab = True, None
     while True:                                       # смена языка = новое окно
-        app = App()
+        app = App(background=bool(auto_files) if first else False)
         if first:
             if "--video" in sys.argv:
-                app.nb.select(1)
-            if "--auto" in sys.argv:
                 app.nb.select(2)
+            if "--auto" in sys.argv:
+                app.nb.select(0)
             if "--dark" in sys.argv:
                 app.set_theme("dark")
             if "--help" in sys.argv:
                 app.after(400, app.open_help)
+            if auto_files:
+                app.start_auto(auto_files)
         elif tab is not None:
             app.nb.select(tab)
         if os.name != "nt":

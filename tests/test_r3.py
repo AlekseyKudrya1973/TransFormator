@@ -214,13 +214,17 @@ def b44_late_drop_preserves_accepted_bytes():
     try:
         auto.var_fmt.set("jpg")
         auto.var_over.set(True)
-        with patch.object(core, "convert_one", held):
+        with patch.object(core, "convert_one", held), \
+                patch.object(ui.messagebox, "showwarning") as warn:
             auto.add_paths([str(d / "big.png"), str(d / "кадр.png")])
             check(wait_until(root, lambda: auto.busy and not auto.pending), "первая пачка пошла")
             auto.add_paths([str(d / "кадр.jpg")])
             check(d / "кадр.jpg" in auto.pending, "кадр.jpg принят в очередь")
             gate.set()
             check(wait_until(root, lambda: not auto.busy and not auto.pending), "обе пачки закончились")
+        check(any("Вы пытаетесь перезаписать исходный файл" in str(call)
+                  for call in warn.call_args_list),
+              "попытка затронуть исходник показала сообщение")
         check((d / "кадр.jpg").read_bytes() == original, "принятый кадр.jpg не затёрт первой пачкой")
         # «Изображения» работает → бросок в «Авто» отклоняется явно, независимый — после окончания
         hold = threading.Event()

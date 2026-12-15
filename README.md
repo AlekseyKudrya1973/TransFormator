@@ -2,9 +2,9 @@
 
 <img src="icon.png" align="right" width="110" alt="Значок TransFormator">
 
-![Версия 2.2.0](docs/badges/release.svg) ![Windows и Linux](docs/badges/platform.svg) ![Лицензия AGPL-3.0](docs/badges/license.svg) ![527 проверок](docs/badges/tests.svg)
+![Версия 2.3.1](docs/badges/release.svg) ![Windows и Linux](docs/badges/platform.svg) ![Лицензия AGPL-3.0](docs/badges/license.svg) ![547 проверок](docs/badges/tests.svg)
 
-**Скачать:** [Windows x64 (zip)](https://github.com/AlekseyKudrya1973/TransFormator/releases/download/v2.2.0/TransFormator-2.2.0-windows-x64.zip) · [Linux x64 (tar.gz)](https://github.com/AlekseyKudrya1973/TransFormator/releases/download/v2.2.0/TransFormator-2.2.0-linux-x64.tar.gz) · [все выпуски](https://github.com/AlekseyKudrya1973/TransFormator/releases)
+**Скачать:** [Windows x64 (zip)](https://github.com/AlekseyKudrya1973/TransFormator/releases/download/v2.3.1/TransFormator-2.3.1-windows-x64.zip) · [Linux x64 (tar.gz)](https://github.com/AlekseyKudrya1973/TransFormator/releases/download/v2.3.1/TransFormator-2.3.1-linux-x64.tar.gz) · [все выпуски](https://github.com/AlekseyKudrya1973/TransFormator/releases)
 
 Конвертер картинок и сборщик видео из картинок. Работает в **Windows** и **Linux
 (Ubuntu)**. Один файл, ничего устанавливать не нужно: внутри уже есть ffmpeg,
@@ -16,14 +16,14 @@ Pillow, PyMuPDF и HEIC.
 
 | Система | Файл | Как запустить |
 |---|---|---|
-| Windows 10/11 x64 | [`TransFormator-2.2.0-windows-x64.zip`](https://github.com/AlekseyKudrya1973/TransFormator/releases/download/v2.2.0/TransFormator-2.2.0-windows-x64.zip) (внутри `.exe`) | распаковать, запустить `TransFormator.exe` |
-| Ubuntu 22.04+ x64 | [`TransFormator-2.2.0-linux-x64.tar.gz`](https://github.com/AlekseyKudrya1973/TransFormator/releases/download/v2.2.0/TransFormator-2.2.0-linux-x64.tar.gz) | распаковать, затем `./TransFormator` |
+| Windows 10/11 x64 | [`TransFormator-2.3.1-windows-x64.zip`](https://github.com/AlekseyKudrya1973/TransFormator/releases/download/v2.3.1/TransFormator-2.3.1-windows-x64.zip) (внутри `.exe`) | распаковать, запустить `TransFormator.exe` |
+| Ubuntu 22.04+ x64 | [`TransFormator-2.3.1-linux-x64.tar.gz`](https://github.com/AlekseyKudrya1973/TransFormator/releases/download/v2.3.1/TransFormator-2.3.1-linux-x64.tar.gz) | распаковать, затем `./TransFormator` |
 
 В Linux, если файл не запускается двойным щелчком: `chmod +x TransFormator` и
 запустить из терминала. Системный ffmpeg не нужен — он внутри программы.
 
 Все выпуски: <https://github.com/AlekseyKudrya1973/TransFormator/releases>.
-Файлы к релизу собираются автоматически на GitHub Actions из тега (`v2.2.0` →
+Файлы к релизу собираются автоматически на GitHub Actions из тега (`v2.3.1` →
 Windows и Linux, с тестами и самотестом) — см. `.github/workflows/release.yml`.
 
 ![Так выглядит в Ubuntu 24.04](docs/linux-window.png)
@@ -43,15 +43,31 @@ Windows и Linux, с тестами и самотестом) — см. `.github/
 
 ## Что умеет
 
-- **«Изображения»** — папка целиком в другой формат: **22 формата** сохранения
+- **«Автоконвертер»** — перетащил файл (или Ctrl+V), и результат лёг **рядом
+  с исходным**: `снимок.heic → снимок.jpg`, имя занято → `снимок (1).jpg`.
+  Переключатель «Переписывать файл?» включает замену готового файла; выключенный
+  создаёт рядом `снимок (1).jpg`, `снимок (2).jpg`… Исходный файл не
+  заменяется: при попытке перезаписать его программа покажет всплывающее сообщение
+  «Вы пытаетесь перезаписать исходный файл — выберите другой формат».
+- **Ярлык и «Отправить»** — если бросить файлы на ярлык «TransFormator —
+  Автоконвертер» или выбрать этот пункт в контекстном меню «Отправить»,
+  программа сконвертирует их в сохранённый формат. Если окно уже открыто,
+  файлы передаются ему в фоне — оно не поднимается и не закрывается.
+  При запуске ярлыком окно не показывается; откроется только при ошибке.
+  На вкладке «Автоконвертер» (Windows) есть переключатель: включение создаёт
+  ярлык и пункт «Отправить», выключение убирает их.
+- **«Пакетная конвертация»** — папка целиком в другой формат: **22 формата** сохранения
   (`jpg, png, webp, avif, heic, jp2, tiff, bmp, gif, ico, pdf, tga, qoi, pcx,
   ppm, pgm, pbm, xbm, icns, dds, eps, sgi`), качество 50–100, уменьшение размера.
+  Переключатель «Переписывать файл?»: включён — писать в существующую папку
+  формата, выключен — создать `jpg (1)`. Если у двух файлов совпадёт имя,
+  второй станет `имя (1).jpg`.
 - **PDF постранично** и **все кадры GIF/TIFF/WebP** — каждый кадр отдельным файлом.
-- **«Видео»** — картинки в `mp4`, `mkv`, `mov`, `webm`, `mpg`, `avi`; разрешение
+- **«Конвертация Картинки в Видео»** — картинки в `mp4`, `mkv`, `mov`, `webm`, `mpg`, `avi`; разрешение
   720p–4K; к/с 10–60 (включая точные 23.97 и 29.97); битрейт «Авто»…15000;
-  «картинка держится N секунд» для слайд-шоу.
-- **«Автоконвертер»** — перетащил файл (или Ctrl+V), и результат лёг **рядом
-  с исходным**: `снимок.heic → снимок.jpg`, имя занято → `снимок_2.jpg`.
+  «картинка держится N секунд» для слайд-шоу; при совпадении имени видео —
+  `Кадры (1).mp4`. Переключатель «Переписывать файл?»: включён — заменить
+  видео, выключен — создать `(1)`.
 - **Три языка**: русский, English, Türkçe. Выбор запоминается.
 - **«Кодеки…»** — что умеет эта копия (✓/✗). Обновление ffmpeg по кнопке
   с официальной страницы сборок gyan.dev, проверка SHA-256 и пробной сборкой —
@@ -63,7 +79,8 @@ Windows и Linux, с тестами и самотестом) — см. `.github/
   никогда**; цветовой профиль (Display P3, CMYK) переводится в sRGB там, где
   формат не держит ICC.
 - **Исходники защищены**: программа никогда не пишет в папку, где они лежат;
-  «очистить папку» удаляет только картинки; запись атомарная.
+  переключатель «Переписывать файл?» решает, заменить готовое или создать
+  `(1)`; запись атомарная.
 - Две темы, подсказки при наведении, одна копия программы.
 
 ![Справка: авторы](docs/help.png)
@@ -111,7 +128,7 @@ dist/TransFormator --selftest
 
 ## Проверки
 
-На версии 2.2.0 — **9 файлов тестов, около 530 проверок**, все зелёные
+На версии 2.3.1 — **9 файлов тестов, 547 проверок**, все зелёные
 в Windows и в Linux (Ubuntu 24.04):
 
 | Файл | Проверок | О чём |
@@ -149,7 +166,9 @@ dist/TransFormator --selftest
   старте), первый экран ~3 с.
 - Файл без цифровой подписи: SmartScreen на чужом ПК может спросить
   «Подробнее» → «Выполнить всё равно».
-- В Linux нет галочки «окно поверх остальных» — Tk этого не умеет.
+- В Linux нет переключателя «окно поверх остальных» — Tk этого не умеет.
+- Ярлык на рабочем столе и пункт «Отправить» — только Windows; в Linux
+  переключатель ярлыка скрыт.
 - DPI-манифеста нет — при масштабе 150–200 % интерфейс чуть мыльный.
 
 ## Лицензия
@@ -161,7 +180,7 @@ dist/TransFormator --selftest
 | Компонент | Лицензия |
 |---|---|
 | PyMuPDF / MuPDF (PDF) | **AGPL-3.0** |
-| FFmpeg (Windows — gyan.dev; Linux — статическая сборка johnvansickle.com) | **GPLv3**, исходники — <https://ffmpeg.org/download.html> |
+| FFmpeg (Windows — gyan.dev; Linux — статическая сборка FFmpeg-Builds/BtbN, ветка 8.1) | **GPLv3**, исходники — <https://ffmpeg.org/download.html> |
 | pillow-heif (x265 внутри) | GPLv2 / BSD-3 / LGPLv3 (см. `LICENSES/`) |
 | Pillow, tkinterdnd2, Tcl/Tk, Python | MIT-CMU / MIT / BSD / PSF |
 

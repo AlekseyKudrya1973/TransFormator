@@ -256,14 +256,14 @@ def plan_dir(source_dir: Path, name: str) -> Path:
 
 
 def unique_dir(parent: Path, name: str) -> Path:
-    """Создать папку parent/name; если занята — name_2, name_3..."""
+    """Создать папку parent/name; если занята — name (1), name (2)..."""
     parent = Path(parent)
     parent.mkdir(parents=True, exist_ok=True)
     candidate = parent / name
     n = 1
     while candidate.exists():
+        candidate = parent / f"{name} ({n})"
         n += 1
-        candidate = parent / f"{name}_{n}"
     candidate.mkdir(parents=True)
     return candidate
 
@@ -546,14 +546,14 @@ def convert_images(
     overwrite=True — писать в существующую папку формата (файлы с теми же
     именами заменяются). clear=True — перед записью удалить из неё старые
     картинки, чтобы результат содержал только новое. Иначе создаётся папка
-    jpg_2, jpg_3…
+    jpg (1), jpg (2)…
 
     Папка результата — РЯДОМ с исходной (сестра), называется как формат:
     C:\\Фото\\Снимки  ->  C:\\Фото\\jpg
 
     Защита: в папку, где лежат сами исходники, программа не пишет никогда
     (это случается, когда исходная папка уже называется «jpg») — вместо неё
-    берётся новая jpg_2, и ничего не очищается.
+    берётся новая jpg (1), и ничего не очищается.
     """
     target = target.lower()
     if not files:
@@ -655,10 +655,10 @@ def _dedupe(name: str, used: set[str]) -> str:
     p = Path(name)
     n = 1
     while True:
-        n += 1
-        cand = f"{p.stem}_{n}{p.suffix}"
+        cand = f"{p.stem} ({n}){p.suffix}"
         if cand.lower() not in {u.lower() for u in used}:
             return cand
+        n += 1
 
 
 # частые ошибки Pillow/системы — по-русски, чтобы журнал был понятен
@@ -813,7 +813,9 @@ class _LiveGuard:
 
 def convert_one(src: str | Path, target: str, quality: int = 90, dpi: int = 200,
                 overwrite: bool = False, keep_meta: bool = False,
-                max_side: int | None = None, protect=()) -> list[Path]:
+                max_side: int | None = None, protect=(),
+                brackets: bool = False,
+                forbid_source_overwrite: bool = False) -> list[Path]:
     """Сконвертировать ОДИН файл и положить результат рядом с ним.
 
     photo.heic -> photo.jpg в той же папке.
@@ -824,6 +826,9 @@ def convert_one(src: str | Path, target: str, quality: int = 90, dpi: int = 200,
     затирается никогда: при jpg -> jpg даже с overwrite создаётся photo_2.jpg.
     protect — другие файлы этой же пачки: их тоже не затираем даже с overwrite
     (бросили photo.png и photo.jpg — оригинал photo.jpg останется целым).
+    brackets=True — при занятом имени добавлять (1), (2)… вместо _2, _3…
+    forbid_source_overwrite=True — попытка заменить исходный файл (или файл
+    этой же пачки) с включённым overwrite даёт сообщение и отказ.
     """
     target = target.lower()
     if target not in TARGET_FORMATS:
@@ -843,12 +848,16 @@ def convert_one(src: str | Path, target: str, quality: int = 90, dpi: int = 200,
         path = folder / f"{safe}.{target}"
         if overwrite and _key(path) not in guarded:
             return path
+        if overwrite and forbid_source_overwrite and _key(path) in guarded:
+            raise ValueError(T("Вы пытаетесь перезаписать исходный файл — выберите другой формат"))
         if _key(path) in guarded or path.exists():
-            cand, n = path, 1
-            while cand.exists() or _key(cand) in guarded:
+            n = 1
+            while True:
+                name = f"{safe} ({n})" if brackets else f"{safe}_{n + 1}"
+                cand = folder / f"{name}.{target}"
+                if not cand.exists() and _key(cand) not in guarded:
+                    return cand
                 n += 1
-                cand = folder / f"{safe}_{n}.{target}"
-            return cand
         return path
 
     made: list[Path] = []

@@ -50,12 +50,17 @@ def main() -> int:
 
     root = ui.App()
     root.withdraw()
+    warnings: list[str] = []
+    old_warn = ui.messagebox.showwarning
+    ui.messagebox.showwarning = lambda *args, **kwargs: warnings.append(
+        args[1] if len(args) > 1 else "")
     # папки задаём сами, чтобы тест не зависел от сохранённых настроек
     root.tab_img.files.set_folder(str(src / "Снимки"))
     root.tab_vid.files.set_folder(str(src / "Кадры"))
 
     print("1. Окно создано")
-    check(root.nb.index(root.nb.select()) == 0, "по умолчанию открыта вкладка «Изображения»")
+    check(root.nb.index(root.nb.select()) == 0,
+          "по умолчанию открыта вкладка «Автоконвертер»")
     check(root.title() == ui.APP_TITLE, "заголовок окна правильный")
 
     print("\n2. Список файлов загрузился")
@@ -99,9 +104,9 @@ def main() -> int:
     check("Папка результата" in log, "в журнале написан путь результата")
 
     print("\n5. Переключение вкладок")
-    root.nb.select(1)
+    root.nb.select(2)
     pump(root, 0.3)
-    check(root.nb.index(root.nb.select()) == 1, "вкладка «Видео» открывается")
+    check(root.nb.index(root.nb.select()) == 2, "вкладка «Конвертация Картинки в Видео» открывается")
 
     print("\n6. Видео 720p, 25 к/с — через интерфейс")
     root.tab_vid.var_fmt.set("mp4")
@@ -116,6 +121,21 @@ def main() -> int:
           f"файл Кадры.mp4 создан ({ui.human_size(vid.stat().st_size) if vid.exists() else 'нет'})")
     log = root.tab_vid.log.get("1.0", "end")
     check("кадров: 8" in log or "кадров: 8" in log.replace("\n", " "), "в журнале 8 кадров")
+    root.tab_vid.var_over.set(False)
+    vopts = root.tab_vid.collect_options()
+    vopts["fmt"] = "mp4"
+    root.tab_vid.prepare([], vopts)
+    check(Path(vopts["out_path"]).name == "Кадры (1).mp4"
+          and vopts.get("overwrite") is False,
+          "выключенный переключатель видео создал имя (1)")
+    root.tab_vid.var_over.set(True)
+    vopts = root.tab_vid.collect_options()
+    vopts["fmt"] = "mp4"
+    root.tab_vid.prepare([], vopts)
+    check(Path(vopts["out_path"]).name == "Кадры.mp4"
+          and vopts.get("overwrite") is True,
+          "включённый переключатель видео перезаписывает")
+    root.tab_vid.var_over.set(False)
 
     print("\n6б. Настройки видео: форматы, к/с, битрейт, вкладки")
     fmts = list(root.tab_vid.cmb_fmt["values"])
@@ -164,41 +184,26 @@ def main() -> int:
     root.tab_img.var_fmt.set("jpg")
     root.tab_img._sync_quality()
 
-    print("\n6г. Перезапись и новая папка (через интерфейс)")
+    print("\n6г. Переключатель перезаписи в пакетной конвертации")
     root.tab_img.var_fmt.set("jpg")
-    root.merge_mode = "overwrite"
+    root.tab_img.var_over.set(True)
     root.tab_img.start()
     ok1 = pump(root, 60, lambda: not root.tab_img._busy() and
                "готово" in root.tab_img.log.get("1.0", "end").lower())
-    check(ok1 and (src / "jpg").is_dir() and not (src / "jpg_2").exists(),
+    check(ok1 and (src / "jpg").is_dir() and not (src / "jpg (1)").exists(),
           "перезапись пишет в существующую jpg, новую не создаёт")
-    root.merge_mode = "new"
+    root.tab_img.var_over.set(False)
     root.tab_img.start()
-    ok2 = pump(root, 60, lambda: (src / "jpg_2").is_dir() and not root.tab_img._busy())
-    check(ok2, "«новая папка» создала jpg_2")
-
-    # перезапись с очисткой: старая картинка исчезает, не-картинка остаётся (2.1)
-    (src / "jpg").mkdir(exist_ok=True)
-    (src / "jpg" / "чужой_файл.txt").write_text("мусор", encoding="utf-8")
-    Image.new("RGB", (10, 10)).save(src / "jpg" / "старая.jpg")
-    root.merge_mode = "overwrite"
-    root.merge_clear = True
-    root.tab_img.start()
-    ok3 = pump(root, 60, lambda: not root.tab_img._busy() and
-               not (src / "jpg" / "старая.jpg").exists())
-    check(ok3, "«перезаписать с очисткой» удалил старую картинку")
-    check((src / "jpg" / "чужой_файл.txt").exists(), "не-картинку очистка не тронула (2.1)")
-    check((src / "jpg" / "Снимки_01.jpg").exists() or
-          any(p.suffix == ".jpg" for p in (src / "jpg").iterdir()),
-          "после очистки новые файлы на месте")
-    root.merge_clear = False
-    root.merge_mode = "ask"
+    ok2 = pump(root, 60, lambda: (src / "jpg (1)").is_dir() and not root.tab_img._busy())
+    check(ok2, "выключенный создал новую папку jpg (1)")
     root.tab_img.var_fmt.set("png")
     root.tab_img._sync_quality()
 
     print("\n6д. Вкладка «Автоконвертер»")
     tabs = [root.nb.tab(i, "text").strip() for i in root.nb.tabs()]
-    check(len(tabs) == 3 and tabs[-1] == "Автоконвертер", f"три вкладки: {tabs}")
+    check(len(tabs) == 3 and tabs[0] == "Автоконвертер", f"три вкладки: {tabs}")
+    check(tabs == ["Автоконвертер", "Пакетная конвертация",
+                   "Конвертация Картинки в Видео"], f"порядок вкладок: {tabs}")
     check(list(root.auto_tab.cmb_fmt["values"]) == ui.core.TARGET_FORMATS,
           f"форматы автоконвертера ({len(ui.core.TARGET_FORMATS)} шт.)")
     check(ui.DND_OK, "перетаскивание доступно (tkinterdnd2)")
@@ -209,6 +214,9 @@ def main() -> int:
     auto_dir = src / "Авто"
     auto_dir.mkdir(parents=True, exist_ok=True)
     Image.new("RGB", (80, 60), (10, 120, 200)).save(auto_dir / "быстрый.png")
+    check([p.name for p in ui.auto_files_from_args(
+        ["app.py", "--auto", str(auto_dir / "быстрый.png"), "--video"])] == ["быстрый.png"],
+        "файлы из командной строки распознаны")
     root.auto_tab.var_fmt.set("jpg")
     root.auto_tab.add_paths([auto_dir / "быстрый.png"])
     ok_auto = pump(root, 30, lambda: (auto_dir / "быстрый.jpg").exists()
@@ -228,7 +236,7 @@ def main() -> int:
               "окно стало «поверх остальных»")
     else:
         check(not root.auto_tab.tgl_top.winfo_ismapped(),
-              "в Linux галочка «поверх остальных» скрыта (Tk этого не умеет)")
+              "в Linux переключатель «поверх остальных» скрыт (Tk этого не умеет)")
     root.autosave()
     pump(root, 1.2)
     saved = ui.load_settings()
@@ -255,7 +263,7 @@ def main() -> int:
     root.update()
     check(sample.tip is None, "подсказка скрывается")
 
-    print("\n6ж. 2.1: защита исходной папки и новые настройки (через интерфейс)")
+    print("\n6ж. Защита исходной папки в пакетной (сообщение)")
     same = src / "Фото" / "jpg"
     same.mkdir(parents=True)
     for i in range(2):
@@ -265,19 +273,13 @@ def main() -> int:
     root.tab_img.files.set_folder(str(same))
     pump(root, 10, lambda: len(root.tab_img.files.items) == 2)
     root.tab_img.var_fmt.set("jpg")
-    root.merge_mode = "overwrite"                      # «запомненный» опасный выбор
-    root.merge_clear = True
     root.tab_img.start()
-    pump(root, 60, lambda: not root.tab_img._busy() and
-         "Готово" in root.tab_img.log.get("1.0", "end"))
+    pump(root, 1.0)
     after = {p.name: p.read_bytes() for p in same.iterdir()}
-    check(after == before, "исходная папка «jpg» не изменилась даже при «перезаписать+очистить»")
-    check((src / "Фото" / "jpg_2").is_dir() and
-          len(list((src / "Фото" / "jpg_2").iterdir())) == 2, "результат — в jpg_2")
-    check("не затереть исходники" in root.tab_img.log.get("1.0", "end"),
-          "в журнале объяснено, почему jpg_2")
-    root.merge_mode = "ask"
-    root.merge_clear = False
+    check(after == before, "исходная папка «jpg» не изменилась")
+    check(not (src / "Фото" / "jpg (1)").exists(), "новая папка не создана")
+    check(any("Вы пытаетесь перезаписать исходный файл" in w for w in warnings),
+          "показано сообщение про перезапись исходника")
 
     check(list(root.tab_img.cmb_size["values"]) == list(ui.core.SIZE_CHOICES),
           "«Размер» на вкладке «Изображения»")
@@ -297,11 +299,45 @@ def main() -> int:
     orig = (pair / "фото.jpg").read_bytes()
     root.auto_tab.var_fmt.set("jpg")
     root.auto_tab.var_over.set(True)
+    warn_before = len(warnings)
     root.auto_tab.add_paths([pair / "фото.png", pair / "фото.jpg"])
-    pump(root, 30, lambda: (pair / "фото_2.jpg").exists() and not root.auto_tab.busy
-         and not root.auto_tab.pending)
+    pump(root, 30, lambda: "Вы пытаетесь перезаписать исходный файл"
+         in root.auto_tab.log.get("1.0", "end")
+         and not root.auto_tab.busy and not root.auto_tab.pending)
     check((pair / "фото.jpg").read_bytes() == orig,
-          "автоконвертер с «перезаписывать»: брошенный вместе оригинал цел")
+          "автоконвертер: исходный файл не переписан")
+    check(not (pair / "фото (1).jpg").exists(),
+          "при попытке перезаписать исходник (1) не создаётся")
+    check("Вы пытаетесь перезаписать исходный файл"
+          in root.auto_tab.log.get("1.0", "end"),
+          "выдано сообщение про перезапись исходного файла")
+    pump(root, 2, lambda: any("Вы пытаетесь перезаписать исходный файл" in w
+                              for w in warnings[warn_before:]))
+    check(any("Вы пытаетесь перезаписать исходный файл" in w for w in warnings[warn_before:]),
+          "сообщение показано всплывающим окном")
+    repl_src = pair / "замена.png"
+    repl_dst = pair / "замена.jpg"
+    Image.new("RGB", (30, 30), (255, 0, 0)).save(repl_src)
+    Image.new("RGB", (10, 10), (0, 0, 0)).save(repl_dst)
+    repl_before = repl_dst.read_bytes()
+    root.auto_tab.var_over.set(True)
+    root.auto_tab.add_paths([repl_src])
+    repl_ok = pump(root, 30, lambda: repl_dst.read_bytes() != repl_before
+                   and not root.auto_tab.busy and not root.auto_tab.pending)
+    check(repl_ok, "«Переписывать файл?» включён — готовый файл заменён")
+    keep_src = pair / "без.png"
+    keep_dst = pair / "без.jpg"
+    Image.new("RGB", (30, 30), (0, 255, 0)).save(keep_src)
+    Image.new("RGB", (10, 10), (0, 0, 0)).save(keep_dst)
+    keep_before = keep_dst.read_bytes()
+    root.auto_tab.var_over.set(False)
+    root.auto_tab.add_paths([keep_src])
+    keep_ok = pump(root, 30, lambda: (pair / "без (1).jpg").exists()
+                   and not root.auto_tab.busy and not root.auto_tab.pending)
+    check(keep_ok, "«Переписывать файл?» выключен — создан «без (1).jpg»")
+    check(keep_dst.read_bytes() == keep_before,
+          "выключенный переключатель не затирает готовый файл")
+    root.auto_tab.var_over.set(True)
     root.auto_tab.var_size.set("800 px")
     root.auto_tab.var_meta.set(False)
     root.autosave()
@@ -336,8 +372,11 @@ def main() -> int:
     hw = root.help_win
     check(hw is not None and hw.winfo_exists(), "окно справки открывается")
     txt = hw.text.get("1.0", "end") if hw else ""
-    check("ИЗОБРАЖЕНИЯ" in txt and "ВИДЕО" in txt, "описаны обе вкладки")
+    check("ПАКЕТНАЯ КОНВЕРТАЦИЯ" in txt and "ВИДЕО" in txt, "описаны обе вкладки")
     check("АВТОР" in txt and "Алекс" in txt, "есть раздел об авторе")
+    check("БЛАГОДАРНОСТЬ" in txt and "Boosty" in txt and "Сбер" in txt,
+          "есть раздел «Благодарность»")
+    check(len(getattr(hw, "_qr_images", [])) == 2, "QR Boosty и Сбер показаны")
     check(len(getattr(hw, "_photos_list", [])) > 10,
           f"кадры морфа логотипа готовы ({len(getattr(hw, '_photos_list', []))})")
     if hw:
@@ -350,6 +389,8 @@ def main() -> int:
     root.tab_img.files.var_rec.set(True)
     root.tab_img.files.tgl_rec.refresh()
     root.tab_img.var_fmt.set("png")
+    root.tab_img.var_over.set(True)
+    root.tab_vid.var_over.set(True)
     root.autosave()
     pump(root, 1.2)
     data = ui.load_settings()
@@ -357,8 +398,10 @@ def main() -> int:
     check(str(data.get("folder_img", "")).endswith("Снимки"), "папка запомнена")
     check(Path(data.get("last_out_img", "")).name.startswith("jpg"),
           f"папка результата запомнена ({Path(data.get('last_out_img', '')).name})")
-    check(data.get("rec_img") is True, "галочка «вложенные папки» запомнена")
+    check(data.get("rec_img") is True, "переключатель «вложенные папки» запомнен")
     check(data.get("fmt_img") == "png", "выбранный формат запомнен сразу")
+    check(data.get("img_over") is True and data.get("vid_over") is True,
+          "переключатели перезаписи запомнены")
     rec = data.get("recent_img") or []
     check(any(str(p).endswith("Снимки") for p in rec), f"папка попала в «Недавние» ({len(rec)})")
     check(str(data.get("last_dir_img", "")).endswith("Снимки"),
@@ -371,6 +414,8 @@ def main() -> int:
     pump(root2, 12, lambda: len(root2.tab_img.files.items) > 0)
     check(str(root2.tab_img.files.folder).endswith("Снимки"), "папка восстановлена")
     check(root2.tab_img.var_fmt.get() == "png", "формат восстановлен")
+    check(root2.tab_img.var_over.get() is True and root2.tab_vid.var_over.get() is True,
+          "переключатели перезаписи восстановлены")
     check(root2.tab_img.files.var_rec.get() is True, "«вложенные папки» восстановлены")
     check(str(root2.tab_img.btn_open["state"]) == "normal",
           "кнопка «Открыть папку» активна сразу после запуска")
@@ -385,6 +430,7 @@ def main() -> int:
     root2._on_close()
     data = ui.load_settings()
     check(data.get("theme") == "light", "тема запомнена")
+    ui.messagebox.showwarning = old_warn
 
     print("\nИтог:", "ВСЁ ХОРОШО" if fails == 0 else f"ПРОВАЛОВ: {fails}")
     return 1 if fails else 0

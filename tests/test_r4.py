@@ -71,7 +71,9 @@ def run_auto_case(first: str, second: str):
     auto.var_over.set(True)
     gate.stem = first
     try:
-        with patch.object(Image.Image, "save", gate.method()), patch.object(core, "convert_one", tracking):
+        with patch.object(Image.Image, "save", gate.method()), \
+                patch.object(core, "convert_one", tracking), \
+                patch.object(ui.messagebox, "showwarning"):
             auto.add_paths([str(d / first)])
             check(wait_until(root, gate.entered.is_set), f"{first}: кодирование задержано до замены файла")
             auto.add_paths([str(d / second)])
@@ -79,7 +81,8 @@ def run_auto_case(first: str, second: str):
             gate.release.set()
             check(wait_until(root, lambda: not auto.busy and not auto.pending), "обе пачки закончились")
         log = auto.log.get("1.0", "end")
-        check("ОШИБКА" not in log, "ошибок в журнале нет")
+        check("Вы пытаетесь перезаписать исходный файл" in log,
+              "попытка затронуть исходник даёт сообщение")
         return root, d, originals
     except Exception:
         gate.release.set()
@@ -91,11 +94,10 @@ def r4_drop_during_same_image_encode():
     root, d, originals = run_auto_case("кадр.png", "кадр.jpg")
     try:
         check((d / "кадр.jpg").read_bytes() == originals["кадр.jpg"], "принятый кадр.jpg не затёрт")
-        outs = sorted(p for p in d.glob("кадр_*.jpg"))
-        colours = [colour(p) for p in outs]
-        red = [c for c in colours if c[0] > 150 and c[2] < 100]
-        blue = [c for c in colours if c[2] > 150 and c[0] < 100]
-        check(len(outs) == 2 and red and blue, f"красный и синий результаты под новыми именами ({[p.name for p in outs]})")
+        outs = sorted(p for p in d.glob("кадр (1).jpg"))
+        check(not outs, f"новых файлов нет ({[p.name for p in outs]})")
+        check((d / "кадр.png").read_bytes() == originals["кадр.png"],
+              "кадр.png тоже цел")
     finally:
         root._on_close()
 
@@ -104,8 +106,8 @@ def r4_next_batch_keeps_previous_source():
     root, d, originals = run_auto_case("кадр.jpg", "кадр.png")
     try:
         check((d / "кадр.jpg").read_bytes() == originals["кадр.jpg"], "исходный кадр.jpg первой пачки не затёрт")
-        outs = sorted(d.glob("кадр_*.jpg"))
-        check(any(colour(p)[0] > 150 for p in outs), f"красный результат есть ({[p.name for p in outs]})")
+        outs = sorted(d.glob("кадр (1).jpg"))
+        check(not outs, f"красного результата нет ({[p.name for p in outs]})")
     finally:
         root._on_close()
     # контроль: в новом запуске обычная перезапись по-прежнему работает

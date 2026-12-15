@@ -87,6 +87,8 @@ _TR: dict[str, tuple[str, str]] = {
     "Изображения": ("Images", "Resimler"),
     "Видео": ("Video", "Video"),
     "Автоконвертер": ("Auto converter", "Otomatik dönüştürücü"),
+    "Пакетная конвертация": ("Batch conversion", "Toplu dönüştürme"),
+    "Конвертация Картинки в Видео": ("Image to video", "Resimden videoya"),
     "Результат кладётся в папку с названием формата рядом с исходной":
         ("The result goes to a folder named after the format, next to the source folder",
          "Sonuç, kaynak klasörün yanında biçimin adını taşıyan bir klasöre yazılır"),
@@ -188,6 +190,7 @@ _TR: dict[str, tuple[str, str]] = {
         ("image → gear → film strip: conversion and video", "resim → dişli → film şeridi: dönüştürme ve video"),
     "Открыть README.txt": ("Open README.txt", "README.txt dosyasını aç"),
     "Закрыть": ("Close", "Kapat"),
+    "Сбер": ("Sber", "Sber"),
     "Файл README.txt не найден рядом с программой.": ("README.txt was not found next to the program.",
                                                       "README.txt programın yanında bulunamadı."),
 
@@ -199,17 +202,29 @@ _TR: dict[str, tuple[str, str]] = {
                                                       "\n\n(sürükle-bırak kullanılamıyor — aşağıdaki düğmeler)"),
     "\n\n(кнопки ниже)": ("\n\n(buttons below)", "\n\n(aşağıdaki düğmeler)"),
     "Сохранять в формате:": ("Save as:", "Kayıt biçimi:"),
-    "перезаписывать существующие": ("overwrite existing", "mevcutların üzerine yaz"),
+    "Переписывать файл?": ("Rewrite the file?", "Dosyanın üzerine yaz?"),
     "окно поверх остальных": ("window always on top", "pencere her zaman üstte"),
-    "имя занято → снимок_2.jpg": ("name taken → photo_2.jpg", "ad dolu → foto_2.jpg"),
+    "ярлык на рабочем столе и в «Отправить»": ("desktop shortcut and “Send to” item",
+                                                "masaüstü kısayolu ve “Gönder” öğesi"),
+    "Включить — создать ярлык и пункт «Отправить», выключить — убрать":
+        ("Turn on to create the shortcut and “Send to” item; turn off to remove them",
+         "Açmak kısayolu ve “Gönder” öğesini oluşturur; kapatmak kaldırır"),
+    "Ярлыки можно создать только из собранной программы.":
+        ("Shortcuts can only be created from the built program.",
+         "Kısayollar yalnızca derlenmiş programdan oluşturulabilir."),
+    "Не удалось изменить ярлыки.": ("Could not change the shortcuts.",
+                                     "Kısayollar değiştirilemedi."),
+    "Вы пытаетесь перезаписать исходный файл — выберите другой формат":
+        ("You are trying to overwrite a source file — choose another format",
+         "Kaynak dosyanın üzerine yazmaya çalışıyorsunuz — başka bir biçim seçin"),
     "Выбрать файлы…": ("Choose files…", "Dosya seç…"),
     "Из буфера (Ctrl+V)": ("From clipboard (Ctrl+V)", "Panodan (Ctrl+V)"),
     "Журнал пуст. Перетащите файлы в зону выше или нажмите «Выбрать файлы…».":
         ("The log is empty. Drop files into the area above or press “Choose files…”.",
          "Günlük boş. Dosyaları yukarıdaki alana bırakın ya da “Dosya seç…”e basın."),
-    "Папку не бросаем — для папок вкладка «Изображения»: {names}":
-        ("Folders are not accepted here — use the “Images” tab for folders: {names}",
-         "Klasör bırakılmaz — klasörler için “Resimler” sekmesi: {names}"),
+    "Папку не бросаем — для папок вкладка «Пакетная конвертация»: {names}":
+        ("Folders are not accepted here — use the “Batch conversion” tab for folders: {names}",
+         "Klasör bırakılmaz — klasörler için “Toplu dönüştürme” sekmesi: {names}"),
     "принято файлов: {n}\nконвертирую…": ("files received: {n}\nconverting…", "alınan dosya: {n}\ndönüştürülüyor…"),
     "Выберите файлы для конвертации": ("Choose files to convert", "Dönüştürülecek dosyaları seçin"),
     "Картинки и PDF": ("Images and PDF", "Resimler ve PDF"),
@@ -311,9 +326,12 @@ _TR: dict[str, tuple[str, str]] = {
     "Качество для форматов со сжатием: jpg, webp, avif, heic, jp2, tiff":
         ("Quality for compressed formats: jpg, webp, avif, heic, jp2, tiff",
          "Sıkıştırmalı biçimler için kalite: jpg, webp, avif, heic, jp2, tiff"),
-    "Заменять файл, если имя совпало. Без галочки получится снимок_2.jpg":
-        ("Replace a file with the same name. Without the tick you get photo_2.jpg",
-         "Aynı adlı dosyayı değiştir. İşaret yoksa foto_2.jpg oluşur"),
+    "Включить — заменять существующий файл; выключить — рядом появится «(1)», «(2)»…":
+        ("Turn on to replace an existing file; turn off to get “(1)”, “(2)”… next to it",
+         "Açmak mevcut dosyayı değiştirir; kapatmak yanına “(1)”, “(2)”… ekler"),
+    "Включить — заменять существующие файлы; выключить — рядом появится «(1)», «(2)»…":
+        ("Turn on to replace existing files; turn off to get “(1)”, “(2)”… next to them",
+         "Açmak mevcut dosyaları değiştirir; kapatmak yanlarına “(1)”, “(2)”… ekler"),
     "Держать окно поверх остальных — удобно, когда таскаете файлы из Проводника":
         ("Keep the window on top — handy when dragging files from Explorer",
          "Pencereyi üstte tut — Gezgin'den dosya sürüklerken kullanışlı"),
@@ -485,15 +503,18 @@ _TR: dict[str, tuple[str, str]] = {
 
 
 HELP_HEADERS = {
-    "ru": ("ЧТО ЭТО", "ВКЛАДКА «ИЗОБРАЖЕНИЯ»", "ВКЛАДКА «ВИДЕО»", "ОДНА КАРТИНКА = ОДИН КАДР",
+    "ru": ("ЧТО ЭТО", "ВКЛАДКА «ПАКЕТНАЯ КОНВЕРТАЦИЯ»", "ВКЛАДКА «КОНВЕРТАЦИЯ КАРТИНКИ В ВИДЕО»", "ОДНА КАРТИНКА = ОДИН КАДР",
            "АВТОКОНВЕРТЕР — один или несколько файлов", "ОБЩЕЕ ДЛЯ ВСЕХ ВКЛАДОК",
-           "ЕСЛИ ЧТО-ТО НЕ ТАК", "ЧТО НОВОГО В 2.2", "ЧТО НОВОГО В 2.1", "АВТОРЫ"),
-    "en": ("WHAT IT IS", "THE “IMAGES” TAB", "THE “VIDEO” TAB", "ONE IMAGE = ONE FRAME",
+           "ЕСЛИ ЧТО-ТО НЕ ТАК", "ЧТО НОВОГО В 2.3.1", "ЧТО НОВОГО В 2.2",
+           "ЧТО НОВОГО В 2.1", "АВТОРЫ", "БЛАГОДАРНОСТЬ"),
+    "en": ("WHAT IT IS", "THE “BATCH CONVERSION” TAB", "THE “IMAGE TO VIDEO” TAB", "ONE IMAGE = ONE FRAME",
            "AUTO CONVERTER — one or several files", "COMMON TO ALL TABS",
-           "IF SOMETHING GOES WRONG", "WHAT'S NEW IN 2.2", "WHAT'S NEW IN 2.1", "AUTHORS"),
-    "tr": ("BU NEDİR", "“RESİMLER” SEKMESİ", "“VİDEO” SEKMESİ", "BİR RESİM = BİR KARE",
+           "IF SOMETHING GOES WRONG", "WHAT'S NEW IN 2.3.1", "WHAT'S NEW IN 2.2",
+           "WHAT'S NEW IN 2.1", "AUTHORS", "THANKS"),
+    "tr": ("BU NEDİR", "“TOPLU DÖNÜŞTÜRME” SEKMESİ", "“RESİMDEN VİDEOYA” SEKMESİ", "BİR RESİM = BİR KARE",
            "OTOMATİK DÖNÜŞTÜRÜCÜ — bir ya da birkaç dosya", "TÜM SEKMELER İÇİN ORTAK",
-           "BİR SORUN OLURSA", "2.2 SÜRÜMÜNDEKİ YENİLİKLER", "2.1 SÜRÜMÜNDEKİ YENİLİKLER", "YAZARLAR"),
+           "BİR SORUN OLURSA", "2.3.1 SÜRÜMÜNDEKİ YENİLİKLER", "2.2 SÜRÜMÜNDEKİ YENİLİKLER",
+           "2.1 SÜRÜMÜNDEKİ YENİLİKLER", "YAZARLAR", "TEŞEKKÜR"),
 }
 
 
@@ -507,7 +528,7 @@ nothing is sent anywhere, nothing is installed. The only exception is the
 you press them.
 
 
-THE “IMAGES” TAB — an image to another format
+THE “BATCH CONVERSION” TAB — an image to another format
 
 1. “Browse…” — choose the folder with the source files. All files in it are
    ticked (☑) at once.
@@ -525,7 +546,9 @@ THE “IMAGES” TAB — an image to another format
 6. “keep photo data” — copy the date, camera and so on from the photo.
    GPS coordinates are always removed. The rotation of phone photos and
    the colour profile (iPhone, for example) are kept in any case.
-7. “Convert”.
+7. “Rewrite the file?” — on: write into the existing format folder,
+   replacing files with the same names; off: create a new folder “jpg (1)”.
+8. “Convert”.
 
 Animated GIF and multi-page TIFF: every frame becomes a separate file,
 photo_frame01.png, photo_frame02.png…
@@ -534,16 +557,18 @@ Where the result goes:
     was:    C:\\Photos\\Shots
     now:    C:\\Photos\\jpg        (next to the source folder)
 
-If the jpg folder already exists, the program asks what to do (see below).
-If the source folder ITSELF is named jpg, the program will not write into it
-and will not delete anything there: the result goes straight to jpg_2.
+If the jpg folder already exists, the “Rewrite the file?” switch decides.
+If the source folder ITSELF is named jpg, the program shows “You are trying
+to overwrite a source file — choose another format” and changes nothing.
+If two source files produce the same name, the second becomes “name (1).jpg”,
+the third “name (2).jpg”, and so on.
 
 A PDF is a document, not an image. Each page is saved as a separate file:
 Scan_page01.jpg, Scan_page02.jpg…
 Transparency becomes a white background in jpg, bmp or pdf.
 
 
-THE “VIDEO” TAB — images to a video
+THE “IMAGE TO VIDEO” TAB — images to a video
 
 1. “Browse…” — the folder with images, ticks work the same way.
 2. “Format”: mp4 (plays everywhere), mkv (same in another container),
@@ -558,7 +583,10 @@ THE “VIDEO” TAB — images to a video
 6. “Frame” — how an image fits the frame: with borders, cropped or stretched.
 7. “Each image lasts” — “1 frame” (frame-by-frame animation) or 0.5–10
    seconds per image (slide show).
-8. “Convert”.
+8. “Rewrite the file?” — on: replace an existing video; off: “Frames (1).mp4”,
+   “Frames (2).mp4”… appear next to it.
+9. “Convert”.
+If a video with the same name already exists, the switch decides.
 
 ONE IMAGE = ONE FRAME (when “Each image lasts: 1 frame”).
     100 images at 25 fps — 4 seconds of video,
@@ -583,10 +611,20 @@ AUTO CONVERTER — one or several files
 3. Everything converts by itself. The result appears NEXT TO the source:
      C:\\Photos\\photo.heic  →  C:\\Photos\\photo.jpg
 4. PDFs are fine: every page becomes a separate file next to it.
-5. If the name is taken, the program makes photo_2.jpg. The tick
-   “overwrite existing” allows replacing, but source files are never
-   overwritten: neither the file itself nor other files dropped with it.
+5. The “Rewrite the file?” switch: on — replaces an existing file with the
+   same name; off — photo (1).jpg, photo (2).jpg… appear next to it. Source
+   files are never overwritten: if the result would coincide with a source
+   file (jpg → jpg), the program shows “You are trying to overwrite a source
+   file — choose another format” and changes nothing.
 6. “window always on top” keeps the program above other windows (Windows only).
+7. If you drop files onto the auto-conversion desktop shortcut or choose it
+   in “Send to”, the program starts, converts the files to the saved format
+   and closes. The window is hidden; it appears only if conversion fails.
+   If a window is already open, it is not brought up or closed — the files
+   are processed in the background.
+8. On Windows, the Auto converter tab has a switch for the desktop shortcut
+   and the “Send to” item. Turn it on to create them; turn it off to remove
+   them. If the shortcuts already exist, the switch is on.
 
 One program — one window: starting it again brings up the open copy.
 
@@ -594,11 +632,9 @@ One program — one window: starting it again brings up the open copy.
 COMMON TO ALL TABS
 
 • “Cancel” stops the work; files already done are kept.
-• If the format folder (or the video) already exists, the program asks:
-  “Overwrite” — write into it, replacing files with the same names;
-  “clear the folder first” — delete old images first (other files —
-  documents, notes — are not touched); “New folder jpg_2” / “New name” —
-  next to it, touching nothing; “Cancel” — do nothing.
+• If the format folder (or the video) already exists, the “Rewrite the file?”
+  switch decides: on — replace the ready result; off — “(1)”, “(2)”… appear
+  next to it. In batch conversion the new folder also gets “(1)”.
 • The log at the bottom shows what was done, what was skipped and why.
 • Formats, folders, fps, bitrate, theme and language are remembered.
 • The language is chosen at the top right: Русский, English, Türkçe.
@@ -619,6 +655,26 @@ IF SOMETHING GOES WRONG
 • Self-check without a window: TransFormator --selftest (on Windows —
   TransFormator.exe --selftest), the report converter_selftest.txt appears
   in the temporary folder.
+
+
+WHAT'S NEW IN 2.3.1
+
+• Auto conversion from the desktop shortcut and “Send to”: files are converted
+  to the saved format. The window stays hidden when started by the shortcut
+  and opens only if conversion fails.
+• On Windows, the Auto converter tab has a switch for the desktop shortcut
+  and the “Send to” item: turning it on creates them, turning it off removes
+  them.
+• On the Auto converter tab, the “Rewrite the file?” switch replaces an
+  existing file when on and creates “(1)”, “(2)”… when off; the “name taken”
+  hint was removed.
+• Source files are protected: trying to overwrite one shows a popup message
+  and nothing is replaced; “(1)”, “(2)” work in video and batch conversion too.
+• The “Rewrite the file?” switch was added to video and batch conversion too:
+  no dialog, the switch itself chooses overwrite or “(1)”.
+• If the program is already open, its window is not brought up or closed:
+  the files are processed in the background.
+• Tab order: “Auto converter” → “Batch conversion” → “Image to video”.
 
 
 WHAT'S NEW IN 2.2
@@ -655,6 +711,12 @@ Programming — AI DeepSeek (lead agent).
 Fixes after the audit — Claude (Anthropic).
 
 Version %VERSION% · 13.12.2026
+
+
+THANKS
+
+If you like the program and want to thank the author, you can do it
+through the QR codes for Boosty or Sber.
 """
 
 
@@ -668,7 +730,7 @@ penceresindeki «Güncellemeyi denetle» ve «ffmpeg'i güncelle» düğmeleridi
 yalnızca basıldığında çalışırlar.
 
 
-“RESİMLER” SEKMESİ — resmi başka biçime
+“TOPLU DÖNÜŞTÜRME” SEKMESİ — resmi başka biçime
 
 1. “Gözat…” — kaynak dosyaların bulunduğu klasörü seçin. İçindeki tüm
    dosyalar hemen işaretlenir (☑).
@@ -686,7 +748,9 @@ yalnızca basıldığında çalışırlar.
 6. “çekim bilgilerini koru” — tarih, kamera vb. bilgileri aktarır.
    GPS koordinatları her zaman silinir. Telefon fotoğraflarının yönü ve
    renk profili (örneğin iPhone) her durumda korunur.
-7. “Dönüştür”.
+7. “Dosyanın üzerine yaz?” — açık: mevcut biçim klasörüne yaz, aynı adlı
+   dosyaları değiştir; kapalı: yanına “jpg (1)” klasörü oluştur.
+8. “Dönüştür”.
 
 Hareketli GIF ve çok sayfalı TIFF: her kare ayrı dosya olur,
 foto_kare01.png, foto_kare02.png…
@@ -695,16 +759,19 @@ Sonuç nereye gider:
     önce:   C:\\Fotolar\\Çekimler
     sonra:  C:\\Fotolar\\jpg        (kaynak klasörün yanında)
 
-jpg klasörü zaten varsa program ne yapılacağını sorar (aşağıya bakın).
-Kaynak klasörün KENDİ adı jpg ise program içine yazmaz ve orada hiçbir şey
-silmez: sonuç doğrudan jpg_2 klasörüne gider.
+jpg klasörü zaten varsa “Dosyanın üzerine yaz?” anahtarı belirler.
+Kaynak klasörün KENDİ adı jpg ise program “Kaynak dosyanın üzerine yazmaya
+çalışıyorsunuz — başka bir biçim seçin” mesajını gösterir ve hiçbir şeye
+dokunmaz.
+İki kaynak dosya aynı adı üretirse ikincisi “ad (1).jpg”, üçüncüsü
+“ad (2).jpg” olur.
 
 PDF bir belgedir, resim değil. Her sayfa ayrı dosya olarak kaydedilir:
 Tarama_sayfa01.jpg, Tarama_sayfa02.jpg…
 Saydamlık jpg, bmp veya pdf'te beyaz arka plana dönüşür.
 
 
-“VİDEO” SEKMESİ — resimlerden video
+“RESİMDEN VİDEOYA” SEKMESİ — resimlerden video
 
 1. “Gözat…” — resimlerin bulunduğu klasör, işaretler aynı şekilde.
 2. “Biçim”: mp4 (her yerde oynar), mkv (başka kapta aynısı),
@@ -719,7 +786,10 @@ Saydamlık jpg, bmp veya pdf'te beyaz arka plana dönüşür.
 6. “Kare” — resim kareye nasıl yerleşir: kenar boşluklu, kırpılarak ya da uzatılarak.
 7. “Her resim süresi” — “1 kare” (kare kare animasyon) ya da resim başına
    0,5–10 saniye (slayt gösterisi).
-8. “Dönüştür”.
+8. “Dosyanın üzerine yaz?” — açık: mevcut videoyu değiştir; kapalı: yanına
+   “Kareler (1).mp4”, “Kareler (2).mp4”… oluştur.
+9. “Dönüştür”.
+Aynı adlı video zaten varsa anahtar belirler.
 
 BİR RESİM = BİR KARE (“Her resim süresi: 1 kare” iken).
     25 kare/sn'de 100 resim — 4 saniyelik video,
@@ -744,11 +814,21 @@ OTOMATİK DÖNÜŞTÜRÜCÜ — bir ya da birkaç dosya
 3. Her şey kendiliğinden dönüşür. Sonuç kaynağın YANINDA oluşur:
      C:\\Fotolar\\foto.heic  →  C:\\Fotolar\\foto.jpg
 4. PDF bırakılabilir: her sayfa yanında ayrı dosya olur.
-5. Ad doluysa program foto_2.jpg oluşturur. “mevcutların üzerine yaz”
-   işareti değiştirmeye izin verir, ama kaynak dosyalar asla ezilmez:
-   ne dosyanın kendisi ne de onunla birlikte bırakılan diğer dosyalar.
+5. “Dosyanın üzerine yaz?” anahtarı: açık — aynı adlı mevcut dosyayı değiştirir;
+   kapalı — yanına foto (1).jpg, foto (2).jpg… oluşur. Kaynak dosyalar asla
+   ezilmez: sonuç bir kaynak dosyayla aynı olacaksa (jpg → jpg) program
+   “Kaynak dosyanın üzerine yazmaya çalışıyorsunuz — başka bir biçim seçin”
+   mesajını gösterir ve hiçbir şeyi değiştirmez.
 6. “pencere her zaman üstte” programı diğer pencerelerin üstünde tutar
    (yalnızca Windows).
+7. Dosyaları otomatik dönüştürme masaüstü kısayoluna bırakırsanız ya da
+   “Gönder” menüsünde seçerseniz, program başlar, dosyaları kayıtlı biçime
+   dönüştürür ve kapanır. Pencere gizli kalır; yalnızca dönüştürme başarısız
+   olursa açılır. Pencere zaten açıksa öne gelmez ve kapanmaz — dosyalar
+   arka planda işlenir.
+8. Windows'ta “Otomatik dönüştürücü” sekmesinde masaüstü kısayolu ve “Gönder”
+   öğesi için bir anahtar vardır. Açmak onları oluşturur, kapatmak kaldırır.
+   Kısayollar zaten varsa anahtar açıktır.
 
 Bir program — bir pencere: yeniden başlatmak açık kopyayı öne getirir.
 
@@ -756,11 +836,9 @@ Bir program — bir pencere: yeniden başlatmak açık kopyayı öne getirir.
 TÜM SEKMELER İÇİN ORTAK
 
 • “İptal” işi durdurur; bitmiş dosyalar kalır.
-• Biçim klasörü (ya da video) zaten varsa program sorar:
-  “Üzerine yaz” — içine yaz, aynı adlı dosyaları değiştir;
-  “önce klasörü temizle” — önce eski resimleri sil (diğer dosyalara —
-  belgeler, notlar — dokunulmaz); “Yeni klasör jpg_2” / “Yeni ad” —
-  yanına, hiçbir şeye dokunmadan; “İptal” — hiçbir şey yapma.
+• Biçim klasörü (ya da video) zaten varsa “Dosyanın üzerine yaz?” anahtarı
+  belirler: açık — hazır sonucu değiştir; kapalı — yanına “(1)”, “(2)”…
+  oluşur. Toplu dönüştürmede yeni klasör de “(1)” alır.
 • Alttaki günlük ne yapıldığını, neyin atlandığını ve nedenini gösterir.
 • Biçimler, klasörler, kare/sn, bit hızı, tema ve dil hatırlanır.
 • Dil sağ üstten seçilir: Русский, English, Türkçe.
@@ -781,6 +859,26 @@ BİR SORUN OLURSA
 • Pencere olmadan kendi kendini sınama: TransFormator --selftest (Windows'ta
   TransFormator.exe --selftest), rapor geçici klasördeki
   converter_selftest.txt dosyasında.
+
+
+2.3.1 SÜRÜMÜNDEKİ YENİLİKLER
+
+• Masaüstü kısayolu ve “Gönder” menüsünden otomatik dönüştürme: dosyalar
+  kayıtlı biçime dönüştürülür. Kısayoldan başlatıldığında pencere gizli kalır,
+  yalnızca dönüştürme başarısız olursa açılır.
+• Windows'ta “Otomatik dönüştürücü” sekmesinde masaüstü kısayolu ve “Gönder”
+  öğesi için anahtar vardır: açmak oluşturur, kapatmak kaldırır.
+• “Otomatik dönüştürücü” sekmesindeki “Dosyanın üzerine yaz?” anahtarı açıkken
+  mevcut dosyayı değiştirir, kapalıyken yanına “(1)”, “(2)”… oluşturur;
+  “ad dolu” ipucu kaldırıldı.
+• Kaynak dosyalar korunur: üzerine yazma denemesi açılır mesaj gösterir ve
+  hiçbir şey değiştirilmez; “(1)”, “(2)” video ve toplu dönüştürmede de çalışır.
+• “Dosyanın üzerine yaz?” anahtarı video ve toplu dönüştürmeye de eklendi;
+  soru sormaz, anahtar kendisi “üzerine yaz” ya da “(1)” seçer.
+• Program zaten açıksa penceresi öne gelmez ve kapanmaz: dosyalar arka planda
+  işlenir.
+• Sekme sırası: “Otomatik dönüştürücü” → “Toplu dönüştürme” →
+  “Resimden videoya”.
 
 
 2.2 SÜRÜMÜNDEKİ YENİLİKLER
@@ -815,6 +913,12 @@ Programlama — AI DeepSeek (lead ajanı).
 Denetim sonrası düzeltmeler — Claude (Anthropic).
 
 Sürüm %VERSION% · 13.12.2026
+
+
+TEŞEKKÜR
+
+Program hoşunuza gittiyse ve yazarı desteklemek istiyorsanız bunu
+Boosty veya Sber QR kodlarıyla yapabilirsiniz.
 """
 
 HELP = {"en": HELP_EN, "tr": HELP_TR}

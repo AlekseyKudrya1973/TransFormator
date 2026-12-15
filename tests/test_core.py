@@ -125,9 +125,9 @@ def main() -> int:
     else:
         check(False, "библиотека pillow-heif не установлена")
 
-    print("\n4. Повторный запуск не затирает: папка jpg_2")
+    print("\n4. Повторный запуск не затирает: папка jpg (1)")
     rep4 = core.convert_images(files, "jpg")
-    check(rep4.out_dir.name.startswith("jpg_"),
+    check(rep4.out_dir.name.startswith("jpg ("),
           f"повторная папка получила суффикс (получено {rep4.out_dir.name})")
 
     print("\n4б. Перезапись в существующую папку")
@@ -281,7 +281,7 @@ def check_21() -> int:
                               source_dir=src)
     after = {p.name: p.read_bytes() for p in src.iterdir()}
     check(after == before, f"исходная папка не изменилась ({sorted(after)})")
-    check(rep.out_dir.name == "jpg_2" and rep.done == 3,
+    check(rep.out_dir.name == "jpg (1)" and rep.done == 3,
           f"результат ушёл в новую папку ({rep.out_dir.name}, готово {rep.done})")
     rep2 = core.convert_images(files, "jpg", overwrite=True, source_dir=src)
     check(not core.holds_sources(rep2.out_dir, files),
@@ -301,6 +301,18 @@ def check_21() -> int:
     Image.new("RGB", (8, 8)).save(d2 / "чужой.jpg")
     made = core.convert_one(d2 / "чужой.png", "jpg", overwrite=True, protect=batch)
     check(made[0].name == "чужой.jpg", "файл не из пачки с overwrite заменяется, как раньше")
+
+    print("\n10а. Пакетная конвертация: одинаковые имена → (1)")
+    d2b = base / "batchdup" / "src"
+    d2b.mkdir(parents=True)
+    Image.new("RGB", (40, 40), (255, 0, 0)).save(d2b / "photo.png")
+    Image.new("RGB", (40, 40), (0, 0, 255)).save(d2b / "photo.jpg", quality=95)
+    out_b = base / "batchdup" / "out"
+    rep_b = core.convert_images([d2b / "photo.png", d2b / "photo.jpg"], "jpg",
+                                out_dir=out_b)
+    names_b = sorted(p.name for p in out_b.iterdir())
+    check(names_b == ["photo (1).jpg", "photo.jpg"],
+          f"в пакетной второй файл получил (1) ({names_b})")
 
     print("\n11. Поворот по EXIF — во всех вкладках")
     d3 = base / "exif" / "src"

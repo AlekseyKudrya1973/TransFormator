@@ -23,7 +23,9 @@ SOURCES = [ROOT / "app.py", ROOT / "core.py"] + ([ROOT / "codecs_tf.py"] if (ROO
 INDIRECT_OK = {"APP_TITLE", "META_TEXT", "HINT", "hint", "HELP_TEXT"}
 SKIP_FUNCS = {"_selftest"}                     # отчёт самотеста — служебный, по-русски
 # переводятся при выводе (human_size: T(unit)) или не переводятся вовсе (имя автора)
-ALLOWED_LOOSE = {"Б", "КБ", "МБ", "ГБ", "Алексей Кудря (Alex A. Lex)"}
+ALLOWED_LOOSE = {"Б", "КБ", "МБ", "ГБ", "Алексей Кудря (Alex A. Lex)",
+                 "TransFormator — Автоконвертер.lnk",
+                 "TransFormator — автоконвертация брошенных файлов"}
 
 fails = 0
 
@@ -186,7 +188,8 @@ def main() -> int:
           "язык tr записан, вкладка запомнена")
     root2 = ui.App()
     root2.withdraw()
-    check(root2.nb.tab(root2.nb.tabs()[0], "text").strip() == "Resimler", "новое окно — по-турецки")
+    check(root2.nb.tab(root2.nb.tabs()[0], "text").strip() == "Otomatik dönüştürücü",
+          "новое окно — по-турецки, первой вкладкой «Автоконвертер»")
     root2._on_close()
     ui.save_settings({"lang": "ru"})
     i18n.set_lang("ru")

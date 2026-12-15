@@ -16,8 +16,11 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-FFMPEG_URL="https://johnvansickle.com/ffmpeg/releases/ffmpeg-release-amd64-static.tar.xz"
-FFMPEG_SHA="abda8d77ce8309141f83ab8edf0596834087c52467f6badf376a6a2a4c87cf67"
+# Статические сборки FFmpeg-Builds (BtbN). Берём ветку 8.1 и контрольную
+# сумму из того же релиза: johnvansickle.com стал отдавать Cloudflare-заглушку.
+FFMPEG_ASSET="ffmpeg-n8.1-latest-linux64-gpl-8.1.tar.xz"
+FFMPEG_URL="https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/$FFMPEG_ASSET"
+FFMPEG_SUMS="https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/checksums.sha256"
 VENV=".venv-linux"
 VERSION="$(grep -m1 '^VERSION = ' app.py | cut -d'"' -f2)"
 PYTHON="${PYTHON:-python3}"
@@ -47,13 +50,18 @@ if [ ! -x ./ffmpeg ]; then
     say "Скачиваю статический ffmpeg"
     mkdir -p .tools
     tmp=".tools/ffmpeg.tar.xz"
-    if [ ! -f "$tmp" ] || [ "$(sha256sum "$tmp" | cut -d' ' -f1)" != "$FFMPEG_SHA" ]; then
-        curl -L --fail --max-time 600 -o "$tmp" "$FFMPEG_URL" \
-            || die "не удалось скачать ffmpeg (нужен интернет один раз; можно положить свой файл ffmpeg рядом с build.sh)"
-    fi
-    echo "$FFMPEG_SHA  $tmp" | sha256sum -c - || die "контрольная сумма ffmpeg не совпала"
-    tar -xJf "$tmp" -C .tools
-    found="$(find .tools -maxdepth 2 -type f -name ffmpeg | head -1)"
+    sums=".tools/ffmpeg-checksums.sha256"
+    curl -L --fail --max-time 600 -o "$sums" "$FFMPEG_SUMS" \
+        || die "не удалось скачать контрольные суммы ffmpeg"
+    expected="$(awk -v f="$FFMPEG_ASSET" '$2 == f {print $1}' "$sums")"
+    [ -n "$expected" ] || die "в checksums.sha256 нет $FFMPEG_ASSET"
+    curl -L --fail --max-time 600 -o "$tmp" "$FFMPEG_URL" \
+        || die "не удалось скачать ffmpeg (нужен интернет один раз; можно положить свой файл ffmpeg рядом с build.sh)"
+    echo "$expected  $tmp" | sha256sum -c - || die "контрольная сумма ffmpeg не совпала"
+    rm -rf .tools/ffmpeg-extract
+    mkdir -p .tools/ffmpeg-extract
+    tar -xJf "$tmp" -C .tools/ffmpeg-extract
+    found="$(find .tools/ffmpeg-extract -type f -name ffmpeg | head -1)"
     [ -n "$found" ] || die "в архиве не нашёлся ffmpeg"
     cp "$found" ./ffmpeg
     chmod +x ./ffmpeg
