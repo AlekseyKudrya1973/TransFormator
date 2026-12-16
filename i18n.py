@@ -108,6 +108,12 @@ _TR: dict[str, tuple[str, str]] = {
     "читаю папку…": ("reading folder…", "klasör okunuyor…"),
     "выбрано {chosen} из {total}": ("{chosen} of {total} selected", "{total} dosyadan {chosen} seçili"),
     "Выберите папку с файлами": ("Choose a folder with files", "Dosyaların bulunduğu klasörü seçin"),
+    "Просмотр": ("Preview", "Önizleme"),
+    "Выберите файл для просмотра": ("Select a file to preview", "Önizlenecek dosyayı seçin"),
+    "Загрузка…": ("Loading…", "Yükleniyor…"),
+    "Просмотр недоступен": ("Preview unavailable", "Önizleme kullanılamıyor"),
+    "PDF · страница 1 из {pages} · {size}":
+        ("PDF · page 1 of {pages} · {size}", "PDF · sayfa 1 / {pages} · {size}"),
 
     # --- общее для вкладок
     "Конвертировать": ("Convert", "Dönüştür"),
@@ -505,15 +511,18 @@ _TR: dict[str, tuple[str, str]] = {
 HELP_HEADERS = {
     "ru": ("ЧТО ЭТО", "ВКЛАДКА «ПАКЕТНАЯ КОНВЕРТАЦИЯ»", "ВКЛАДКА «КОНВЕРТАЦИЯ КАРТИНКИ В ВИДЕО»", "ОДНА КАРТИНКА = ОДИН КАДР",
            "АВТОКОНВЕРТЕР — один или несколько файлов", "ОБЩЕЕ ДЛЯ ВСЕХ ВКЛАДОК",
-           "ЕСЛИ ЧТО-ТО НЕ ТАК", "ЧТО НОВОГО В 2.3.1", "ЧТО НОВОГО В 2.2",
+           "ЕСЛИ ЧТО-ТО НЕ ТАК", "ЧТО НОВОГО В 2.3.2", "ЧТО НОВОГО В 2.3.1",
+           "ЧТО НОВОГО В 2.2",
            "ЧТО НОВОГО В 2.1", "АВТОРЫ"),
     "en": ("WHAT IT IS", "THE “BATCH CONVERSION” TAB", "THE “IMAGE TO VIDEO” TAB", "ONE IMAGE = ONE FRAME",
            "AUTO CONVERTER — one or several files", "COMMON TO ALL TABS",
-           "IF SOMETHING GOES WRONG", "WHAT'S NEW IN 2.3.1", "WHAT'S NEW IN 2.2",
+           "IF SOMETHING GOES WRONG", "WHAT'S NEW IN 2.3.2", "WHAT'S NEW IN 2.3.1",
+           "WHAT'S NEW IN 2.2",
            "WHAT'S NEW IN 2.1", "AUTHORS"),
     "tr": ("BU NEDİR", "“TOPLU DÖNÜŞTÜRME” SEKMESİ", "“RESİMDEN VİDEOYA” SEKMESİ", "BİR RESİM = BİR KARE",
            "OTOMATİK DÖNÜŞTÜRÜCÜ — bir ya da birkaç dosya", "TÜM SEKMELER İÇİN ORTAK",
-           "BİR SORUN OLURSA", "2.3.1 SÜRÜMÜNDEKİ YENİLİKLER", "2.2 SÜRÜMÜNDEKİ YENİLİKLER",
+           "BİR SORUN OLURSA", "2.3.2 SÜRÜMÜNDEKİ YENİLİKLER", "2.3.1 SÜRÜMÜNDEKİ YENİLİKLER",
+           "2.2 SÜRÜMÜNDEKİ YENİLİKLER",
            "2.1 SÜRÜMÜNDEKİ YENİLİKLER", "YAZARLAR"),
 }
 
@@ -657,6 +666,18 @@ IF SOMETHING GOES WRONG
   in the temporary folder.
 
 
+WHAT'S NEW IN 2.3.2
+
+• “Batch conversion” and “Image to video” now show a preview: click a file and
+  the right pane shows the image, the first frame of GIF/TIFF/WebP, or the first
+  page of a PDF; the name, format, size and dimensions appear below.
+• The selection tick moved to the first column; next to it “Name”, “Type”, “Size”.
+• The preview pane is as tall as the file list; drag its border to change the
+  width (400 px by default). The width is remembered separately for each tab.
+• Previews load in the background; if a file cannot be opened, “Preview unavailable”
+  is shown.
+
+
 WHAT'S NEW IN 2.3.1
 
 • Auto conversion from the desktop shortcut and “Send to”: files are converted
@@ -710,7 +731,7 @@ Verification and additions — Ilya Belykh (Mrak)
 Programming — AI DeepSeek (lead agent).
 Fixes after the audit — Claude (Anthropic).
 
-Version %VERSION% · 13.12.2026
+Version %VERSION% · 16.12.2026
 """
 
 
@@ -855,6 +876,19 @@ BİR SORUN OLURSA
   converter_selftest.txt dosyasında.
 
 
+2.3.2 SÜRÜMÜNDEKİ YENİLİKLER
+
+• “Toplu dönüştürme” ve “Resimden videoya” sekmelerinde önizleme var: bir
+  dosyaya tıklayın, sağdaki bölmede resim, GIF/TIFF/WebP'nin ilk karesi veya
+  PDF'nin ilk sayfası görünür; altında ad, biçim, boyut ve ölçüler yazılır.
+• Seçim işareti ilk sütuna taşındı; yanında “Ad”, “Tür”, “Boyut” var.
+• Önizleme bölmesi dosya listesiyle aynı yüksekliktedir; genişliğini fareyle
+  sürükleyerek değiştirebilirsiniz (varsayılan 400 px). Genişlik her sekme için
+  ayrı saklanır.
+• Önizlemeler arka planda yüklenir; dosya açılamazsa “Önizleme kullanılamıyor”
+  yazılır.
+
+
 2.3.1 SÜRÜMÜNDEKİ YENİLİKLER
 
 • Masaüstü kısayolu ve “Gönder” menüsünden otomatik dönüştürme: dosyalar
@@ -906,7 +940,7 @@ Doğrulama ve eklemeler — İlya Belykh (Mrak)
 Programlama — AI DeepSeek (lead ajanı).
 Denetim sonrası düzeltmeler — Claude (Anthropic).
 
-Sürüm %VERSION% · 13.12.2026
+Sürüm %VERSION% · 16.12.2026
 """
 
 HELP = {"en": HELP_EN, "tr": HELP_TR}

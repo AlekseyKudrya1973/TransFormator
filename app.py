@@ -36,7 +36,7 @@ from i18n import T, key_of
 
 APP_NAME = "TransFormator"
 APP_TITLE = "TransFormator — картинки и видео"
-VERSION = "2.3.1"
+VERSION = "2.3.2"
 # Шрифт интерфейса: в Windows он привычный, в Linux — DejaVu Sans (есть всегда).
 FONT_FAMILY = "Segoe UI" if os.name == "nt" else "DejaVu Sans"
 FONT_MONO = "Consolas" if os.name == "nt" else "DejaVu Sans Mono"
@@ -690,6 +690,11 @@ class FilePanel(ttk.Frame):
         self.items: dict[str, dict] = {}
         self._gen = 0                                  # номер обхода папки
         self._q: queue.Queue = queue.Queue()
+        try:
+            self.preview_width = max(320, int(
+                app.settings.get(f"preview_{recent_key}", 400)))
+        except (TypeError, ValueError):
+            self.preview_width = 400
 
         top = ttk.Frame(self, style="Card.TFrame")
         top.pack(fill="x", padx=14, pady=(12, 6))
@@ -721,26 +726,73 @@ class FilePanel(ttk.Frame):
                                   fg=pal["muted"], font=(FONT_FAMILY, 9))
             self.tgl_rec.pack(side="left")
 
-        table = ttk.Frame(self, style="Card.TFrame")
-        table.pack(fill="both", expand=True, padx=14, pady=(6, 6))
-        self.tree = ttk.Treeview(table, columns=("chk", "kind", "size"),
-                                 show="tree headings", height=9, selectmode="extended")
-        self.tree.heading("#0", text=T("Имя файла"))
+        self.split = tk.PanedWindow(self, orient=tk.HORIZONTAL, sashwidth=4,
+                                    sashrelief=tk.FLAT, sashcursor="sb_h_double_arrow",
+                                    showhandle=False, sashpad=0, bd=0,
+                                    bg=self.app.pal["border"])
+        self.split.pack(fill="both", expand=True, padx=14, pady=(6, 6))
+        self._split_init_job = None
+        self._split_press_width = None
+
+        listbox = ttk.Frame(self.split, style="Card.TFrame")
+        self.tree = ttk.Treeview(listbox, columns=("chk", "name", "kind", "size"),
+                                 show="headings", height=9, selectmode="extended")
         self.tree.heading("chk", text="✓")
+        self.tree.heading("name", text=T("Имя файла"))
         self.tree.heading("kind", text=T("Тип"))
         self.tree.heading("size", text=T("Размер"))
-        self.tree.column("#0", width=380, anchor="w")
-        self.tree.column("chk", width=40, anchor="center", stretch=False)
-        self.tree.column("kind", width=80, anchor="center", stretch=False)
-        self.tree.column("size", width=90, anchor="e", stretch=False)
-        sb = ttk.Scrollbar(table, orient="vertical", command=self.tree.yview)
+        self.tree.column("chk", width=34, anchor="center", stretch=False)
+        self.tree.column("name", width=360, anchor="w", stretch=True)
+        self.tree.column("kind", width=72, anchor="center", stretch=False)
+        self.tree.column("size", width=88, anchor="e", stretch=False)
+        sb = ttk.Scrollbar(listbox, orient="vertical", command=self.tree.yview)
         self.tree.configure(yscrollcommand=sb.set)
         self.tree.pack(side="left", fill="both", expand=True)
         sb.pack(side="right", fill="y")
+        self.split.add(listbox, stretch="always", minsize=320)
+
+        self._preview_gen = 0
+        self._preview_q: queue.Queue = queue.Queue()
+        self._preview_path: Path | None = None
+        self._preview_photo = None
+        self._preview_pil = None
+        self._preview_message: str | None = None
+        self._preview_resize_job = None
+        self._preview_text_id = None
+        self._preview_wrap = 380
+
+        self.preview_frame = tk.Frame(self.split, bg=self.app.pal["card"],
+                                      highlightthickness=1,
+                                      highlightbackground=self.app.pal["border"], bd=0)
+        self.split.add(self.preview_frame, stretch="never", minsize=320)
+        self.preview_canvas = tk.Canvas(self.preview_frame, width=300, height=150,
+                                        bg=self.app.pal["card2"],
+                                        highlightthickness=0, bd=0)
+        self.preview_canvas.place(relx=0, rely=0, relwidth=1, relheight=1)
+        self.preview_head = ttk.Label(self.preview_frame, text=T("Просмотр"),
+                                      style="Treeview.Heading", anchor="w")
+        self.preview_head.place(relx=0, rely=0, relwidth=1)
+        self.preview_footer = ttk.Frame(self.preview_frame, style="Card.TFrame")
+        self.preview_footer.place(relx=0, rely=1, relwidth=1, anchor="sw")
+        self.preview_name = ttk.Label(self.preview_footer, text="", style="Card.TLabel",
+                                      wraplength=380, justify="left")
+        self.preview_name.pack(anchor="w", fill="x", pady=(8, 0))
+        self.preview_meta = ttk.Label(self.preview_footer, text="", style="CardMuted.TLabel",
+                                      wraplength=380, justify="left")
+        self.preview_meta.pack(anchor="w", fill="x")
+        self._show_preview_message(T("Выберите файл для просмотра"))
+        self.preview_canvas.bind("<Configure>", self._on_preview_configure)
+        self.preview_head.bind("<Configure>", self._on_preview_configure)
+        self.preview_footer.bind("<Configure>", self._on_preview_configure)
+        self.preview_frame.bind("<Configure>", self._on_preview_frame_configure)
+        self.split.bind("<Configure>", self._on_split_configure)
+        self.split.bind("<ButtonPress-1>", self._on_split_press, add="+")
+        self.split.bind("<ButtonRelease-1>", self._on_split_release, add="+")
 
         self.tree.bind("<Button-1>", self._on_click)
         self.tree.bind("<space>", self._on_space)
         self.tree.bind("<Double-1>", self._on_double)
+        self.tree.bind("<<TreeviewSelect>>", self._on_select)
 
         bottom = ttk.Frame(self, style="Card.TFrame")
         bottom.pack(fill="x", padx=14, pady=(0, 12))
@@ -782,6 +834,7 @@ class FilePanel(ttk.Frame):
     def reload(self) -> None:
         folder = self.var_folder.get().strip().strip('"')
         self.folder = folder
+        self._clear_preview()
         for iid in self.tree.get_children():
             self.tree.delete(iid)
         self.items.clear()
@@ -804,7 +857,7 @@ class FilePanel(ttk.Frame):
         self._q.put((gen, files))                      # поток только кладёт в очередь
 
     def _pump(self) -> None:
-        """Забрать готовый список в главном потоке (tkinter этого требует)."""
+        """Забрать список и готовые миниатюры в главном потоке."""
         try:
             while True:
                 gen, files = self._q.get_nowait()
@@ -816,11 +869,22 @@ class FilePanel(ttk.Frame):
         except tk.TclError:
             return
         try:
+            while True:
+                gen, result = self._preview_q.get_nowait()
+                if gen != self._preview_gen:
+                    continue                           # выбрана уже другая строка
+                self._apply_preview(result)
+        except queue.Empty:
+            pass
+        except tk.TclError:
+            return
+        try:
             self.after(100, self._pump)
         except tk.TclError:
             pass
 
     def _fill(self, files: list[Path]) -> None:
+        self._clear_preview()
         for iid in self.tree.get_children():
             self.tree.delete(iid)
         self.items.clear()
@@ -832,8 +896,8 @@ class FilePanel(ttk.Frame):
             except OSError:
                 size = 0
             rel = f.name if f.parent == Path(self.folder) else str(f.relative_to(self.folder))
-            iid = self.tree.insert("", "end", text=rel,
-                                   values=("☑", core.kind_of(f), human_size(size)))
+            iid = self.tree.insert("", "end",
+                                   values=("☑", rel, core.kind_of(f), human_size(size)))
             self.items[iid] = {"path": f, "checked": True, "size": size}
         self._update_count()
         self._changed()
@@ -857,6 +921,241 @@ class FilePanel(ttk.Frame):
         row = self.tree.identify_row(event.y)
         if row:
             self._toggle(row)
+
+    # --- просмотр выбранного файла -------------------------------------------
+    def _on_select(self, _event=None) -> None:
+        selection = self.tree.selection()
+        if not selection:
+            self._clear_preview()
+            return
+        focus = self.tree.focus()
+        row = focus if focus in selection else selection[-1]
+        item = self.items.get(row)
+        if item:
+            self._show_preview(item["path"])
+        else:
+            self._clear_preview()
+
+    def _show_preview_message(self, text: str) -> None:
+        self._preview_message = text
+        self._preview_pil = None
+        self._preview_photo = None
+        self._draw_preview_message(text)
+
+    def _draw_preview_message(self, text: str) -> None:
+        self.preview_canvas.delete("all")
+        width, height = self._preview_canvas_size()
+        top, bottom = self._preview_overlays()
+        area_height = max(1, height - top - bottom)
+        self._preview_text_id = self.preview_canvas.create_text(
+            width / 2, top + area_height / 2, text=text,
+            fill=self.app.pal["muted"],
+            font=(FONT_FAMILY, 9), width=max(80, width - 30), justify="center")
+
+    def _preview_overlays(self) -> tuple[int, int]:
+        header = self.preview_head.winfo_height()
+        if header <= 1:
+            header = self.preview_head.winfo_reqheight()
+        footer = self.preview_footer.winfo_height()
+        if footer <= 1:
+            footer = self.preview_footer.winfo_reqheight()
+        return header, footer
+
+    def _preview_canvas_size(self) -> tuple[int, int]:
+        width = self.preview_canvas.winfo_width()
+        height = self.preview_canvas.winfo_height()
+        if width <= 1:
+            width = int(self.preview_canvas.cget("width"))
+        if height <= 1:
+            height = int(self.preview_canvas.cget("height"))
+        return max(1, width), max(1, height)
+
+    def _on_preview_configure(self, _event=None) -> None:
+        if self._preview_resize_job is None:
+            try:
+                self._preview_resize_job = self.after(50, self._redraw_preview)
+            except tk.TclError:
+                pass
+
+    def _on_split_configure(self, event=None) -> None:
+        if self._split_init_job is not None:
+            try:
+                self.after_cancel(self._split_init_job)
+            except tk.TclError:
+                pass
+        try:
+            self._split_init_job = self.after(100, self._apply_split_width)
+        except tk.TclError:
+            self._split_init_job = None
+
+    def _apply_split_width(self) -> None:
+        self._split_init_job = None
+        self._ensure_split_width()
+
+    def _ensure_split_width(self) -> None:
+        width = self.split.winfo_width()
+        if width <= 300:
+            return
+        available = max(320, width - 4 - 320)
+        preview = max(320, min(self.preview_width, available))
+        actual = self.preview_frame.winfo_width()
+        if abs(actual - preview) <= 1:
+            return
+        self.split.sash_place(0, max(0, width - preview - 4), 0)
+
+    def _on_split_press(self, _event=None) -> None:
+        if self._split_init_job is not None:
+            try:
+                self.after_cancel(self._split_init_job)
+            except tk.TclError:
+                pass
+            self._split_init_job = None
+        self._split_press_width = self.preview_frame.winfo_width()
+
+    def _on_split_release(self, _event=None) -> None:
+        start = self._split_press_width
+        self._split_press_width = None
+        if start is None:
+            return
+        width = self.preview_frame.winfo_width()
+        if width < 320 or width == start:
+            return
+        self.preview_width = width
+        self.app.autosave()
+
+    def _on_preview_frame_configure(self, event=None) -> None:
+        width = event.width if event is not None else self.preview_frame.winfo_width()
+        if width <= 1:
+            return
+        wrap = max(120, width - 20)
+        if wrap == self._preview_wrap:
+            return
+        self._preview_wrap = wrap
+        self.preview_name.configure(wraplength=wrap)
+        self.preview_meta.configure(wraplength=wrap)
+        if self._split_press_width is None and self._split_init_job is None:
+            self._ensure_split_width()
+
+    def _redraw_preview(self) -> None:
+        self._preview_resize_job = None
+        try:
+            if self._preview_pil is not None:
+                self._render_preview_image()
+            elif self._preview_message is not None:
+                self._draw_preview_message(self._preview_message)
+        except tk.TclError:
+            pass
+
+    def _render_preview_image(self) -> None:
+        if self._preview_pil is None:
+            return
+        width, height = self._preview_canvas_size()
+        top, bottom = self._preview_overlays()
+        area_height = max(1, height - top - bottom)
+        image = self._preview_pil.copy()
+        image.thumbnail((max(1, width - 16), max(1, area_height - 16)),
+                        Image.Resampling.LANCZOS)
+        self._preview_photo = ImageTk.PhotoImage(image)
+        self.preview_canvas.delete("all")
+        self._preview_text_id = None
+        self.preview_canvas.create_image(width / 2, top + area_height / 2,
+                                         image=self._preview_photo, anchor="center")
+
+    def _show_preview(self, path: Path) -> None:
+        self._preview_gen += 1
+        gen = self._preview_gen
+        self._preview_path = path
+        self.preview_name.configure(text=path.name)
+        self.preview_meta.configure(text="")
+        self._show_preview_message(T("Загрузка…"))
+        threading.Thread(target=self._load_preview, args=(path, gen), daemon=True).start()
+
+    def _clear_preview(self) -> None:
+        self._preview_gen += 1
+        self._preview_path = None
+        self.preview_name.configure(text="")
+        self.preview_meta.configure(text="")
+        self._show_preview_message(T("Выберите файл для просмотра"))
+
+    def _load_preview(self, path: Path, gen: int) -> None:
+        try:
+            result = self._preview_worker(path)
+        except Exception as exc:                           # noqa: BLE001
+            result = {"ok": False, "path": path, "error": str(exc)}
+        self._preview_q.put((gen, result))
+
+    @staticmethod
+    def _preview_worker(path: Path) -> dict:
+        size = path.stat().st_size
+        ext = path.suffix.lower().lstrip(".")
+        pages = None
+        if ext == "pdf":
+            pages = core._pdf_page_count(path)
+            it = core._pdf_pages(path, dpi=96)
+            try:
+                frame = next(it)
+            finally:
+                it.close()
+            kind = "pdf"
+        else:
+            it = core._open_frames(path)
+            try:
+                frame, _count = next(it)
+            finally:
+                it.close()
+            kind = "image"
+        if frame.mode not in ("RGB", "RGBA"):
+            if "A" in frame.getbands() or "transparency" in frame.info:
+                frame = frame.convert("RGBA")
+            else:
+                frame = frame.convert("RGB")
+        width, height = frame.size
+        frame.thumbnail((1600, 1600), Image.Resampling.LANCZOS)
+        return {"ok": True, "path": path, "kind": kind, "fmt": ext.upper(),
+                "width": width, "height": height, "pages": pages,
+                "size": size, "image": frame}
+
+    @staticmethod
+    def _preview_file_meta(path: Path) -> str:
+        try:
+            size = path.stat().st_size
+        except OSError:
+            size = 0
+        fmt = path.suffix.lstrip(".").upper() or "—"
+        return f"{fmt} · {human_size(size)}"
+
+    def _apply_preview(self, result: dict) -> None:
+        path = result.get("path")
+        if not result.get("ok"):
+            if path is not None:
+                self.preview_name.configure(text=path.name)
+                self.preview_meta.configure(text=self._preview_file_meta(path))
+            self._show_preview_message(T("Просмотр недоступен"))
+            return
+        self._preview_pil = result["image"]
+        self._preview_message = None
+        self._render_preview_image()
+        self.preview_name.configure(text=path.name)
+        if result["kind"] == "pdf":
+            meta = T("PDF · страница 1 из {pages} · {size}",
+                     pages=result["pages"], size=human_size(result["size"]))
+        else:
+            meta = (f"{result['fmt']} · {result['width']}×{result['height']} · "
+                    f"{human_size(result['size'])}")
+        self.preview_meta.configure(text=meta)
+
+    def apply_theme(self) -> None:
+        pal = self.app.pal
+        self.split.configure(bg=pal["border"])
+        self.preview_frame.configure(bg=pal["card"],
+                                     highlightbackground=pal["border"])
+        self.preview_canvas.configure(bg=pal["card2"])
+        if self._preview_text_id is not None:
+            try:
+                self.preview_canvas.itemconfigure(self._preview_text_id,
+                                                  fill=pal["muted"])
+            except tk.TclError:
+                self._preview_text_id = None
 
     def _toggle(self, row: str, redraw: bool = True) -> None:
         item = self.items.get(row)
@@ -990,6 +1289,7 @@ class BaseTab(ttk.Frame):
 
     def apply_theme(self) -> None:
         pal = self.app.pal
+        self.files.apply_theme()
         if hasattr(self.files, "tgl_rec"):
             self.files.tgl_rec.configure(bg=pal["card"], fg=pal["muted"])
         self.lbl_last.configure(bg=pal["bg"], fg=pal["muted"])
@@ -1567,6 +1867,17 @@ PDF — это документ, а не картинка. Каждая его �
   появится в папке временных файлов.
 
 
+ЧТО НОВОГО В 2.3.2
+
+• В «Пакетной конвертации» и «Конвертация Картинки в Видео» появился просмотр:
+  щёлкните файл — справа покажется картинка, первый кадр GIF/TIFF/WebP или
+  первая страница PDF; внизу имя, формат, размер и размеры.
+• Галочка выбора перенесена в первую колонку; рядом «Имя», «Тип», «Размер».
+• Окно просмотра по высоте равно списку, ширину можно менять мышью
+  (по умолчанию 400 px); ширина запоминается отдельно для каждой вкладки.
+• Просмотр загружается в фоне; если файл не открылся — «Просмотр недоступен».
+
+
 ЧТО НОВОГО В 2.3.1
 
 • Автоконвертация с ярлыка на рабочем столе и из меню «Отправить»:
@@ -1622,7 +1933,7 @@ PDF — это документ, а не картинка. Каждая его �
 Программирование — AI DeepSeek (агент lead).
 Исправления по аудиту — Claude (Anthropic).
 
-Версия %VERSION% · 15.12.2026
+Версия %VERSION% · 16.12.2026
 """.replace("%VERSION%", VERSION)
 
 
@@ -2924,6 +3235,8 @@ class App(_TkBase):
         return {
             "folder_img": self.tab_img.files.folder,
             "folder_vid": self.tab_vid.files.folder,
+            "preview_img": self.tab_img.files.preview_width,
+            "preview_vid": self.tab_vid.files.preview_width,
             "last_out_img": str(self.tab_img.last_out or ""),
             "last_out_vid": str(self.tab_vid.last_out or ""),
             "recent_img": self.recent.get("img", []),

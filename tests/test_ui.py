@@ -77,6 +77,46 @@ def main() -> int:
     check(str(root.tab_img.btn_go["state"]) == "normal",
           "кнопка «Конвертировать» активна, пока файлы отмечены")
 
+    print("\n2а. Панель просмотра")
+    check(list(root.tab_img.files.tree["columns"]) == ["chk", "name", "kind", "size"],
+          "колонки списка: ✓ → имя → тип → размер")
+    check(root.tab_img.files.tree.heading("chk", "text") == "✓",
+          "галочка выбора — первая колонка")
+    check(root.tab_img.files.preview_name.cget("text") == "",
+          "до выбора строки панель просмотра пуста")
+
+    png_iid = next(iid for iid, item in root.tab_img.files.items.items()
+                   if item["path"].name == "красный.png")
+    root.tab_img.files.tree.selection_set(png_iid)
+    root.tab_img.files.tree.focus(png_iid)
+    root.tab_img.files.tree.event_generate("<<TreeviewSelect>>")
+    img_ok = pump(root, 10, lambda: root.tab_img.files._preview_photo is not None
+                  and "PNG" in root.tab_img.files.preview_meta.cget("text"))
+    check(img_ok, "миниатюра PNG загрузилась")
+    check(root.tab_img.files.preview_name.cget("text") == "красный.png",
+          "в просмотре имя выбранного файла")
+    check("640×480" in root.tab_img.files.preview_meta.cget("text"),
+          "в просмотре размеры картинки")
+
+    pdf_iid = next(iid for iid, item in root.tab_img.files.items.items()
+                   if item["path"].name == "документ.pdf")
+    root.tab_img.files.tree.selection_set(pdf_iid)
+    root.tab_img.files.tree.focus(pdf_iid)
+    root.tab_img.files.tree.event_generate("<<TreeviewSelect>>")
+    pdf_ok = pump(root, 10, lambda: "PDF" in root.tab_img.files.preview_meta.cget("text"))
+    check(pdf_ok, "PDF показывает первую страницу")
+    check("страница 1 из 3" in root.tab_img.files.preview_meta.cget("text"),
+          "в просмотре PDF указан номер страницы и количество")
+
+    vid_iid = next(iter(root.tab_vid.files.items))
+    vid_name = root.tab_vid.files.items[vid_iid]["path"].name
+    root.tab_vid.files.tree.selection_set(vid_iid)
+    root.tab_vid.files.tree.focus(vid_iid)
+    root.tab_vid.files.tree.event_generate("<<TreeviewSelect>>")
+    vid_ok = pump(root, 10, lambda: root.tab_vid.files._preview_photo is not None
+                  and root.tab_vid.files.preview_name.cget("text") == vid_name)
+    check(vid_ok, "во вкладке «Видео» просмотр тоже работает")
+
     print("\n3. Галочки снимаются и ставятся")
     first = next(iter(root.tab_img.files.items))
     root.tab_img.files._toggle(first)
@@ -356,6 +396,10 @@ def main() -> int:
     pump(root, 0.4)
     check(root.pal["bg"] == ui.THEMES["dark"]["bg"], "тёмная тема включается")
     check(root.tab_img.log["bg"] == ui.THEMES["dark"]["log_bg"], "журнал перекрашивается")
+    check(root.tab_img.files.preview_canvas.cget("bg") == ui.THEMES["dark"]["card2"],
+          "панель просмотра перекрашивается (тёмная)")
+    check(root.tab_img.files.split.cget("bg") == ui.THEMES["dark"]["border"],
+          "граница просмотра перекрашивается (тёмная)")
     check(root.tab_img.btn_go["bg"] in (ui.THEMES["dark"]["accent"],
                                         ui.THEMES["dark"]["go_off"]), "кнопка в цветах темы")
     check(str(root.tab_img.log.tag_cget("ok", "foreground")).lower()
@@ -363,6 +407,10 @@ def main() -> int:
     root.set_theme("light")
     pump(root, 0.3)
     check(root.pal["bg"] == ui.THEMES["light"]["bg"], "светлая тема возвращается")
+    check(root.tab_img.files.preview_canvas.cget("bg") == ui.THEMES["light"]["card2"],
+          "панель просмотра перекрашивается (светлая)")
+    check(root.tab_img.files.split.cget("bg") == ui.THEMES["light"]["border"],
+          "граница просмотра перекрашивается (светлая)")
     check(str(root.tab_img.log.tag_cget("ok", "foreground")).lower() == "#e8802a",
           "«Готово» оранжевое в светлой теме")
 
@@ -429,9 +477,43 @@ def main() -> int:
     last_txt = root2.tab_img.lbl_last.cget("text")
     check("прошлый результат" in last_txt and "jpg" in last_txt,
           f"подпись прошлого результата видна ({last_txt[-40:]})")
+
+    print("\n11. Окно просмотра вровень со списком")
+    root2.deiconify()
+    root2.nb.select(1)
+    root2.geometry("1060x830+100+40")
+    pump(root2, 1.0)
+    f2 = root2.tab_img.files
+    check(abs(f2.preview_frame.winfo_height() - f2.tree.winfo_height()) <= 2,
+          "панель просмотра по высоте равна списку")
+    check(f2.preview_canvas.winfo_height() >= f2.tree.winfo_height() - 4,
+          "окно просмотра растянуто на всю высоту")
+    check(380 <= f2.preview_frame.winfo_width() <= 420,
+          f"панель просмотра шириной около 400 px ({f2.preview_frame.winfo_width()})")
+    old_width = f2.preview_frame.winfo_width()
+    f2._on_split_press()
+    f2.split.sash_place(0, 100, 0)
+    pump(root2, 0.4)
+    dragged_width = f2.preview_frame.winfo_width()
+    check(dragged_width > old_width + 50,
+          "границу можно перетащить")
+    f2._on_split_release()
+    pump(root2, 1.0)
+    check(f2.preview_width == dragged_width, "новая ширина запомнена")
+    root2.withdraw()
+
     root2._on_close()
     data = ui.load_settings()
     check(data.get("theme") == "light", "тема запомнена")
+    check(data.get("preview_img") == dragged_width, "ширина просмотра в настройках")
+    check(data.get("preview_vid") == 400, "у второй вкладки своя ширина")
+    root3 = ui.App()
+    root3.withdraw()
+    check(root3.tab_img.files.preview_width == dragged_width,
+          "ширина просмотра восстанавливается")
+    check(root3.tab_vid.files.preview_width == 400,
+          "вторая вкладка восстанавливает свою ширину")
+    root3._on_close()
     ui.messagebox.showwarning = old_warn
 
     print("\nИтог:", "ВСЁ ХОРОШО" if fails == 0 else f"ПРОВАЛОВ: {fails}")

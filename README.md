@@ -2,9 +2,9 @@
 
 <img src="icon.png" align="right" width="110" alt="Значок TransFormator">
 
-![Версия 2.3.1](docs/badges/release.svg) ![Windows и Linux](docs/badges/platform.svg) ![Лицензия AGPL-3.0](docs/badges/license.svg) ![547 проверок](docs/badges/tests.svg)
+![Версия 2.3.2](docs/badges/release.svg) ![Windows и Linux](docs/badges/platform.svg) ![Лицензия AGPL-3.0](docs/badges/license.svg) ![569 проверок](docs/badges/tests.svg)
 
-**Скачать:** [Windows x64 (zip)](https://github.com/AlekseyKudrya1973/TransFormator/releases/download/v2.3.1/TransFormator-2.3.1-windows-x64.zip) · [Linux x64 (tar.gz)](https://github.com/AlekseyKudrya1973/TransFormator/releases/download/v2.3.1/TransFormator-2.3.1-linux-x64.tar.gz) · [все выпуски](https://github.com/AlekseyKudrya1973/TransFormator/releases)
+**Скачать:** [Windows x64 (zip)](https://github.com/AlekseyKudrya1973/TransFormator/releases/download/v2.3.2/TransFormator-2.3.2-windows-x64.zip) · [Linux x64 (tar.gz)](https://github.com/AlekseyKudrya1973/TransFormator/releases/download/v2.3.2/TransFormator-2.3.2-linux-x64.tar.gz) · [все выпуски](https://github.com/AlekseyKudrya1973/TransFormator/releases)
 
 Конвертер картинок и сборщик видео из картинок. Работает в **Windows** и **Linux
 (Ubuntu)**. Один файл, ничего устанавливать не нужно: внутри уже есть ffmpeg,
@@ -16,14 +16,14 @@ Pillow, PyMuPDF и HEIC.
 
 | Система | Файл | Как запустить |
 |---|---|---|
-| Windows 10/11 x64 | [`TransFormator-2.3.1-windows-x64.zip`](https://github.com/AlekseyKudrya1973/TransFormator/releases/download/v2.3.1/TransFormator-2.3.1-windows-x64.zip) (внутри `.exe`) | распаковать, запустить `TransFormator.exe` |
-| Ubuntu 22.04+ x64 | [`TransFormator-2.3.1-linux-x64.tar.gz`](https://github.com/AlekseyKudrya1973/TransFormator/releases/download/v2.3.1/TransFormator-2.3.1-linux-x64.tar.gz) | распаковать, затем `./TransFormator` |
+| Windows 10/11 x64 | [`TransFormator-2.3.2-windows-x64.zip`](https://github.com/AlekseyKudrya1973/TransFormator/releases/download/v2.3.2/TransFormator-2.3.2-windows-x64.zip) (внутри `.exe`) | распаковать, запустить `TransFormator.exe` |
+| Ubuntu 22.04+ x64 | [`TransFormator-2.3.2-linux-x64.tar.gz`](https://github.com/AlekseyKudrya1973/TransFormator/releases/download/v2.3.2/TransFormator-2.3.2-linux-x64.tar.gz) | распаковать, затем `./TransFormator` |
 
 В Linux, если файл не запускается двойным щелчком: `chmod +x TransFormator` и
 запустить из терминала. Системный ffmpeg не нужен — он внутри программы.
 
 Все выпуски: <https://github.com/AlekseyKudrya1973/TransFormator/releases>.
-Файлы к релизу собираются автоматически на GitHub Actions из тега (`v2.3.1` →
+Файлы к релизу собираются автоматически на GitHub Actions из тега (`v2.3.2` →
 Windows и Linux, с тестами и самотестом) — см. `.github/workflows/release.yml`.
 
 ![Так выглядит в Ubuntu 24.04](docs/linux-window.png)
@@ -63,6 +63,11 @@ Windows и Linux, с тестами и самотестом) — см. `.github/
   формата, выключен — создать `jpg (1)`. Если у двух файлов совпадёт имя,
   второй станет `имя (1).jpg`.
 - **PDF постранично** и **все кадры GIF/TIFF/WebP** — каждый кадр отдельным файлом.
+- **Просмотр файлов** — в «Пакетной конвертации» и «Конвертации Картинки в Видео»
+  щёлкните строку: справа откроется картинка, первый кадр GIF/TIFF/WebP или
+  первая страница PDF; внизу имя, формат, размер и размеры. Галочка выбора —
+  в первой колонке. Ширину панели можно тянуть мышью; она запоминается
+  отдельно для каждой вкладки.
 - **«Конвертация Картинки в Видео»** — картинки в `mp4`, `mkv`, `mov`, `webm`, `mpg`, `avi`; разрешение
   720p–4K; к/с 10–60 (включая точные 23.97 и 29.97); битрейт «Авто»…15000;
   «картинка держится N секунд» для слайд-шоу; при совпадении имени видео —
@@ -128,16 +133,16 @@ dist/TransFormator --selftest
 
 ## Проверки
 
-На версии 2.3.1 — **9 файлов тестов, 547 проверок**, все зелёные
-в Windows и в Linux (Ubuntu 24.04):
+На версии 2.3.2 — **9 файлов тестов, 569 проверок**, все зелёные
+(Windows; Linux — CI, Ubuntu 22.04):
 
 | Файл | Проверок | О чём |
 |---|---|---|
-| `tests/test_core.py` | 120 | конвертация, видео, PDF, HEIC, метаданные |
-| `tests/test_ui.py` | 96 | настоящее окно: галочки, вкладки, работа мышью |
-| `tests/test_i18n.py` | 58 | переводы ru/en/tr, справка |
+| `tests/test_core.py` | 121 | конвертация, видео, PDF, HEIC, метаданные |
+| `tests/test_ui.py` | 129 | настоящее окно: галочки, вкладки, работа мышью |
+| `tests/test_i18n.py` | 64 | переводы ru/en/tr, справка |
 | `tests/test_codecs.py` | 53 | таблица кодеков, редкие форматы |
-| `tests/test_r1.py` … `test_r4.py` | 36 + 96 + 38 + 16 | регрессии аудита 2.1 |
+| `tests/test_r1.py` … `test_r4.py` | 36 + 96 + 39 + 17 | регрессии аудита 2.1 |
 | `tests/test_platform.py` | 14–15 | Windows/Linux: ffmpeg, буфер, мьютекс/сокет, окно «Кодеки» |
 
 Тесты из блоков «обновление ffmpeg» в Linux помечаются «ПРОПУЩЕНО»: эта
