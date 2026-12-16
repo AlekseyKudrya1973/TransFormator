@@ -2169,7 +2169,7 @@ class HelpWindow(tk.Toplevel):
                                   fg=pal["text"], font=(FONT_FAMILY, 18, "bold"),
                                   anchor="w")
         self.lbl_title.pack(fill="x", pady=(16, 0))
-        self.lbl_sub = tk.Label(titles, text=T("картинка → шестерёнка → кинолента: конвертация и видео"),
+        self.lbl_sub = tk.Label(titles, text=T("Программа-конвертер графических файлов"),
                                 bg=pal["card"], fg=pal["muted"],
                                 font=(FONT_FAMILY, 9), anchor="w")
         self.lbl_sub.pack(fill="x")

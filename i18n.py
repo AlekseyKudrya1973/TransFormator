@@ -192,8 +192,8 @@ _TR: dict[str, tuple[str, str]] = {
 
     # --- справка
     "Справка — {app}": ("Help — {app}", "Yardım — {app}"),
-    "картинка → шестерёнка → кинолента: конвертация и видео":
-        ("image → gear → film strip: conversion and video", "resim → dişli → film şeridi: dönüştürme ve video"),
+    "Программа-конвертер графических файлов":
+        ("Graphics file conversion program", "Grafik dosya dönüştürme programı"),
     "Открыть README.txt": ("Open README.txt", "README.txt dosyasını aç"),
     "Закрыть": ("Close", "Kapat"),
     "Сбер": ("Sber", "Sber"),
