@@ -1623,12 +1623,6 @@ PDF — это документ, а не картинка. Каждая его �
 Исправления по аудиту — Claude (Anthropic).
 
 Версия %VERSION% · 15.12.2026
-
-
-БЛАГОДАРНОСТЬ
-
-Если вам понравилась программа и вы хотите отблагодарить автора,
-то вы можете это сделать через QR на Boosty или Сбер.
 """.replace("%VERSION%", VERSION)
 
 
@@ -1855,6 +1849,9 @@ class HelpWindow(tk.Toplevel):
         self.canvas = tk.Canvas(head, width=150, height=110, bg=pal["card"],
                                 highlightthickness=0)
         self.canvas.pack(side="left", padx=(14, 10), pady=10)
+        self._qr_images: list[ImageTk.PhotoImage] = []
+        self._qr_labels: list[tk.Label] = []
+        self._build_donate(head)
         titles = tk.Frame(head, bg=pal["card"])
         titles.pack(side="left", fill="x", expand=True)
         self.lbl_title = tk.Label(titles, text=APP_NAME, bg=pal["card"],
@@ -1876,8 +1873,6 @@ class HelpWindow(tk.Toplevel):
         sb.pack(side="right", fill="y")
         self.text.pack(side="left", fill="both", expand=True)
         self.text.insert("1.0", help_text())
-        self._qr_images: list[ImageTk.PhotoImage] = []
-        self._insert_qr()
         self.text.tag_configure("h", font=(FONT_FAMILY, 10, "bold"),
                                 foreground=pal["accent"], spacing1=10, spacing3=2)
         self.text.tag_configure("k", font=(FONT_MONO, 9), background=pal["card2"])
@@ -1896,28 +1891,35 @@ class HelpWindow(tk.Toplevel):
         self.protocol("WM_DELETE_WINDOW", self.close)
         self.bind("<Escape>", lambda _e: self.close())
 
-    # --- анимация ------------------------------------------------------------
-    def _insert_qr(self) -> None:
+    # --- шапка: QR-коды справа ----------------------------------------------
+    def _build_donate(self, parent: tk.Frame) -> None:
         base = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
-        self.text.insert("end", "\n")
-        for idx, (label, filename) in enumerate((
-                ("Boosty", "qr_boosty.png"), (T("Сбер"), "qr_sber.png"))):
+        pal = self.app.pal
+        suffix = "_orange" if getattr(self.app, "theme", "dark") == "light" else ""
+        box = tk.Frame(parent, bg=pal["card"])
+        box.pack(side="right", padx=(6, 16), pady=(8, 8))
+        for label, filename in (
+                ("Boosty", f"qr_boosty{suffix}.png"),
+                (T("Сбер"), f"qr_sber{suffix}.png")):
             path = base / filename
             if not path.exists():
                 continue
             try:
                 im = Image.open(path).convert("RGBA")
-                im.thumbnail((150, 150), Image.LANCZOS)
+                im.thumbnail((80, 80), Image.LANCZOS)
                 photo = ImageTk.PhotoImage(im)
             except Exception:                          # noqa: BLE001
                 continue
             self._qr_images.append(photo)
-            if idx:
-                self.text.insert("end", "        ")
-            self.text.insert("end", f"{label}: ")
-            self.text.image_create("end", image=photo)
-        self.text.insert("end", "\n")
+            block = tk.Frame(box, bg=pal["card"])
+            block.pack(side="left", padx=(0, 12))
+            lbl = tk.Label(block, text=label, bg=pal["card"], fg=pal["accent"],
+                           font=(FONT_FAMILY, 9, "bold"))
+            lbl.pack()
+            self._qr_labels.append(lbl)
+            tk.Label(block, image=photo, bg=pal["card"], bd=0).pack(pady=(2, 0))
 
+    # --- анимация ------------------------------------------------------------
     def _photos(self) -> list:
         if HelpWindow._frames_cache:
             return HelpWindow._frames_cache

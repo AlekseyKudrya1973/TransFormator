@@ -27,7 +27,10 @@ a = Analysis(
     ["app.py"],
     pathex=[],
     binaries=[(FFMPEG, ".")] + heif_bins,
-    datas=heif_datas + [("qr_boosty.png", "."), ("qr_sber.png", ".")]
+    datas=heif_datas + [
+        ("qr_boosty.png", "."), ("qr_sber.png", "."),
+        ("qr_boosty_orange.png", "."), ("qr_sber_orange.png", "."),
+    ]
     + ([("icon.png", ".")] if os.name != "nt" else []),
     hiddenimports=heif_hidden + ["codecs_tf", "i18n", "logo",
                                  "PIL._tkinter_finder"],

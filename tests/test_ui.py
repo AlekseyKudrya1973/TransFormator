@@ -374,9 +374,11 @@ def main() -> int:
     txt = hw.text.get("1.0", "end") if hw else ""
     check("ПАКЕТНАЯ КОНВЕРТАЦИЯ" in txt and "ВИДЕО" in txt, "описаны обе вкладки")
     check("АВТОР" in txt and "Алекс" in txt, "есть раздел об авторе")
-    check("БЛАГОДАРНОСТЬ" in txt and "Boosty" in txt and "Сбер" in txt,
-          "есть раздел «Благодарность»")
-    check(len(getattr(hw, "_qr_images", [])) == 2, "QR Boosty и Сбер показаны")
+    check("БЛАГОДАРНОСТЬ" not in txt and "Boosty" not in txt and "Сбер" not in txt,
+          "пункта про донаты в тексте справки нет")
+    labels = [lbl.cget("text") for lbl in getattr(hw, "_qr_labels", [])]
+    check(len(getattr(hw, "_qr_images", [])) == 2 and labels == ["Boosty", "Сбер"],
+          f"QR Boosty и Сбер в шапке, подписи над ними: {labels}")
     check(len(getattr(hw, "_photos_list", [])) > 10,
           f"кадры морфа логотипа готовы ({len(getattr(hw, '_photos_list', []))})")
     if hw:

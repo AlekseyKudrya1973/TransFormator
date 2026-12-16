@@ -506,15 +506,15 @@ HELP_HEADERS = {
     "ru": ("ЧТО ЭТО", "ВКЛАДКА «ПАКЕТНАЯ КОНВЕРТАЦИЯ»", "ВКЛАДКА «КОНВЕРТАЦИЯ КАРТИНКИ В ВИДЕО»", "ОДНА КАРТИНКА = ОДИН КАДР",
            "АВТОКОНВЕРТЕР — один или несколько файлов", "ОБЩЕЕ ДЛЯ ВСЕХ ВКЛАДОК",
            "ЕСЛИ ЧТО-ТО НЕ ТАК", "ЧТО НОВОГО В 2.3.1", "ЧТО НОВОГО В 2.2",
-           "ЧТО НОВОГО В 2.1", "АВТОРЫ", "БЛАГОДАРНОСТЬ"),
+           "ЧТО НОВОГО В 2.1", "АВТОРЫ"),
     "en": ("WHAT IT IS", "THE “BATCH CONVERSION” TAB", "THE “IMAGE TO VIDEO” TAB", "ONE IMAGE = ONE FRAME",
            "AUTO CONVERTER — one or several files", "COMMON TO ALL TABS",
            "IF SOMETHING GOES WRONG", "WHAT'S NEW IN 2.3.1", "WHAT'S NEW IN 2.2",
-           "WHAT'S NEW IN 2.1", "AUTHORS", "THANKS"),
+           "WHAT'S NEW IN 2.1", "AUTHORS"),
     "tr": ("BU NEDİR", "“TOPLU DÖNÜŞTÜRME” SEKMESİ", "“RESİMDEN VİDEOYA” SEKMESİ", "BİR RESİM = BİR KARE",
            "OTOMATİK DÖNÜŞTÜRÜCÜ — bir ya da birkaç dosya", "TÜM SEKMELER İÇİN ORTAK",
            "BİR SORUN OLURSA", "2.3.1 SÜRÜMÜNDEKİ YENİLİKLER", "2.2 SÜRÜMÜNDEKİ YENİLİKLER",
-           "2.1 SÜRÜMÜNDEKİ YENİLİKLER", "YAZARLAR", "TEŞEKKÜR"),
+           "2.1 SÜRÜMÜNDEKİ YENİLİKLER", "YAZARLAR"),
 }
 
 
@@ -711,12 +711,6 @@ Programming — AI DeepSeek (lead agent).
 Fixes after the audit — Claude (Anthropic).
 
 Version %VERSION% · 13.12.2026
-
-
-THANKS
-
-If you like the program and want to thank the author, you can do it
-through the QR codes for Boosty or Sber.
 """
 
 
@@ -913,12 +907,6 @@ Programlama — AI DeepSeek (lead ajanı).
 Denetim sonrası düzeltmeler — Claude (Anthropic).
 
 Sürüm %VERSION% · 13.12.2026
-
-
-TEŞEKKÜR
-
-Program hoşunuza gittiyse ve yazarı desteklemek istiyorsanız bunu
-Boosty veya Sber QR kodlarıyla yapabilirsiniz.
 """
 
 HELP = {"en": HELP_EN, "tr": HELP_TR}
